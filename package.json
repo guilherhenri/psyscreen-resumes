@@ -1,0 +1,25 @@
+{
+  "name": "@psyscreen/documents",
+  "description": "Event-driven documents microservice built with NestJS, Kafka, and PostgreSQL",
+  "main": "index.js",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "lint": "eslint --fix",
+    "format": "prettier --write .",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:cov": "jest --coverage",
+    "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.22.0",
+  "devDependencies": {
+    "@psyscreen/config": "^0.2.3",
+    "eslint": "^9.39.2",
+    "prettier": "^3.7.4",
+    "typescript": "^5.9.3"
+  },
+  "prettier": "@psyscreen/config/prettier/node"
+}
