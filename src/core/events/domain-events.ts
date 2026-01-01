@@ -1,15 +1,16 @@
 import { AggregateRoot } from '../entities/aggregate-root'
 import { UniqueEntityID } from '../entities/unique-entity-id'
-import { DomainEvent } from './domain-event'
-
-type DomainEventCallback = (event: unknown) => void
+import { EventPublisher } from '../ports/event-publisher'
 
 export class DomainEvents {
-  private static handlersMap: Record<string, DomainEventCallback[]> = {}
   private static markedAggregates: AggregateRoot<unknown>[] = []
-  private static allowedEvents: string | string[] = '*'
+  private static eventPublisher: EventPublisher | null = null
 
   public static shouldRun = true
+
+  public static setEventPublisher(publisher: EventPublisher) {
+    this.eventPublisher = publisher
+  }
 
   public static markAggregateForDispatch(aggregate: AggregateRoot<unknown>) {
     const existingAggregateIndex = this.findMarkedAggregateIndexByID(
@@ -37,8 +38,14 @@ export class DomainEvents {
     }
   }
 
-  private static dispatchAggregateEvents(aggregate: AggregateRoot<unknown>) {
-    aggregate.domainEvents.forEach((event: DomainEvent) => this.dispatch(event))
+  private static async dispatchAggregateEvents(
+    aggregate: AggregateRoot<unknown>
+  ) {
+    if (!this.eventPublisher) {
+      throw new Error('EventPublisher not configured')
+    }
+
+    await this.eventPublisher.publishBatch(aggregate.domainEvents)
   }
 
   private static removeAggregateFromMarkedDispatchList(
@@ -59,63 +66,17 @@ export class DomainEvents {
     return this.markedAggregates.findIndex((a) => a.id.equals(id))
   }
 
-  public static dispatchEventsForAggregate(id: UniqueEntityID) {
+  public static async dispatchEventsForAggregate(id: UniqueEntityID) {
     const aggregate = this.findMarkedAggregateByID(id)
 
-    if (aggregate) {
-      this.dispatchAggregateEvents(aggregate)
+    if (aggregate && this.shouldRun) {
+      await this.dispatchAggregateEvents(aggregate)
       aggregate.clearEvents()
       this.removeAggregateFromMarkedDispatchList(aggregate)
     }
   }
 
-  public static register(
-    callback: DomainEventCallback,
-    eventClassName: string
-  ) {
-    const wasEventRegisteredBefore = eventClassName in this.handlersMap
-
-    if (!wasEventRegisteredBefore) {
-      this.handlersMap[eventClassName] = []
-    }
-
-    this.handlersMap[eventClassName].push(callback)
-  }
-
-  public static restrictToEvents(events: string[]) {
-    this.allowedEvents = events
-  }
-
-  public static clearHandlers() {
-    this.handlersMap = {}
-  }
-
   public static clearMarkedAggregates() {
     this.markedAggregates = []
-  }
-
-  private static dispatch(event: DomainEvent) {
-    const eventClassName: string = event.constructor.name
-
-    const isEventRegistered = eventClassName in this.handlersMap
-
-    if (!this.shouldRun) {
-      return
-    }
-
-    if (isEventRegistered) {
-      if (
-        this.allowedEvents !== '*' &&
-        !this.allowedEvents.includes(eventClassName)
-      ) {
-        return
-      }
-
-      const handlers = this.handlersMap[eventClassName]
-
-      for (const handler of handlers) {
-        handler(event)
-      }
-    }
   }
 }
