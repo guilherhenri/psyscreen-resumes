@@ -1,5 +1,6 @@
 import { AggregateRoot } from '@/core/entities/aggregate-root'
 import type { UniqueEntityID } from '@/core/entities/unique-entity-id'
+import type { Optional } from '@/core/optional'
 
 import { DocumentTextExtractedEvent } from '../events/document-text-extracted'
 
@@ -7,6 +8,7 @@ export interface DocumentProps {
   originalName: string
   url: string
   extractedText: string
+  createdAt: Date
 }
 
 export class Document extends AggregateRoot<DocumentProps> {
@@ -18,10 +20,22 @@ export class Document extends AggregateRoot<DocumentProps> {
     return this.props.url
   }
 
-  static create(props: DocumentProps, id?: UniqueEntityID) {
+  get extractedText() {
+    return this.props.extractedText
+  }
+
+  get createdAt() {
+    return this.props.createdAt
+  }
+
+  static create(
+    props: Optional<DocumentProps, 'createdAt'>,
+    id?: UniqueEntityID
+  ) {
     const document = new Document(
       {
         ...props,
+        createdAt: props.createdAt ?? new Date(),
       },
       id
     )
