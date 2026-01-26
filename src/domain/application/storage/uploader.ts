@@ -21,18 +21,11 @@ export interface PresignedUrlResponse {
   }
 }
 
-export interface ConfirmUploadParams {
-  fileId: string
-  originalName: string
-  mimeType: string
-  size: number
-  userId: string
-}
-
 export abstract class Uploader {
   abstract upload(params: UploadParams): Promise<{ url: string }>
   abstract generatePresignedUrl(
     params: PresignedUrlParams
   ): Promise<PresignedUrlResponse>
-  abstract confirmUpload(params: ConfirmUploadParams): Promise<void>
+  abstract confirmUpload(fileId: string): Promise<void>
+  abstract getPublicUrl(fileId: string): Promise<string>
 }
