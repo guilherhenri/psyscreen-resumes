@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
 import type {
-  ConfirmUploadParams,
   PresignedUrlParams,
   PresignedUrlResponse,
   Uploader,
@@ -63,9 +62,9 @@ export class FakeUploader implements Uploader {
     }
   }
 
-  async confirmUpload({ fileId, userId }: ConfirmUploadParams): Promise<void> {
+  async confirmUpload(fileId: string): Promise<void> {
     const presignedUpload = this.presignedUploads.find(
-      (upload) => upload.fileId === fileId && upload.userId === userId
+      (upload) => upload.fileId === fileId
     )
 
     if (!presignedUpload) {
@@ -73,5 +72,17 @@ export class FakeUploader implements Uploader {
     }
 
     presignedUpload.confirmed = true
+  }
+
+  async getPublicUrl(fileId: string): Promise<string> {
+    const presignedUpload = this.presignedUploads.find(
+      (upload) => upload.fileId === fileId
+    )
+
+    if (!presignedUpload) {
+      throw new Error('Upload not found')
+    }
+
+    return `https://fake-storage.example.com/public/${fileId}`
   }
 }
