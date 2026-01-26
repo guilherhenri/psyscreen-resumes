@@ -12,7 +12,7 @@ let fakeUploader: FakeUploader
 let fakeTextExtractor: FakeTextExtractor
 let sut: ProcessDocument
 
-describe('Upload and Extract Text Use-case', () => {
+describe('Process Document Use-case', () => {
   beforeAll(() => {
     DomainEvents.shouldRun = false
   })
@@ -30,10 +30,16 @@ describe('Upload and Extract Text Use-case', () => {
   })
 
   it('should be able to process a document', async () => {
-    const response = await sut.execute({
+    await fakeUploader.generatePresignedUrl({
       fileName: 'document-1.pdf',
       fileType: 'application/pdf',
-      body: Buffer.from(''),
+      userId: 'user-123',
+    })
+
+    const response = await sut.execute({
+      fileId: fakeUploader.presignedUploads[0]!.fileId,
+      originalName: 'document-1.pdf',
+      mimeType: 'application/pdf',
     })
 
     expect(response.isRight()).toBeTruthy()
@@ -43,14 +49,14 @@ describe('Upload and Extract Text Use-case', () => {
 
       expect(document.originalName).toEqual('document-1.pdf')
       expect(document.url).toEqual(expect.any(String))
-      expect(document.extractedText).toEqual('extracted-text')
+      expect(document.extractedText).toEqual('extracted-text-from-url')
 
       expect(inMemoryDocumentsRepository.items).toHaveLength(1)
       expect(inMemoryDocumentsRepository.items[0]).toMatchObject({
         props: {
           originalName: 'document-1.pdf',
           url: expect.any(String),
-          extractedText: 'extracted-text',
+          extractedText: 'extracted-text-from-url',
         },
       })
     }
@@ -58,9 +64,9 @@ describe('Upload and Extract Text Use-case', () => {
 
   it('should not be able to process a document with invalid file type', async () => {
     const response = await sut.execute({
-      fileName: 'document.png',
-      fileType: 'image/png',
-      body: Buffer.from(''),
+      fileId: 'file-123',
+      originalName: 'document.png',
+      mimeType: 'image/png',
     })
 
     expect(response.isLeft()).toBeTruthy()
