@@ -7,5 +7,6 @@
       "@/*": ["src/*"],
       "@test/*": ["test/*"]
     },
+    "types": ["multer", "jest"]
   },
 }
