@@ -11,6 +11,11 @@ export const envSchema = z.object({
   DATABASE_NAME: z.string(),
   DATABASE_PORT: z.coerce.number(),
   DATABASE_SCHEMA: z.string().optional().default('public'),
+
+  SUPABASE_URL: z.string(),
+  SUPABASE_ANON_KEY: z.string(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string(),
+  SUPABASE_BUCKET_NAME: z.string().default('documents'),
 })
 
 export type Env = z.infer<typeof envSchema>
