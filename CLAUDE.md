@@ -1,184 +1,175 @@
-# @psyscreen/documents
+# Regras do Projeto - @psyscreen/documents
 
-> Gerado automaticamente - Última atualização: 2026-01-26
+> Última atualização: 2026-01-29 | Modo: full-scan
 
-## 📋 Visão Geral
+## 1. Stack e Tecnologias
 
-Microsserviço de documentos orientado a eventos construído com NestJS, Kafka e PostgreSQL. Responsável por processar documentos (PDF, Word), extrair texto e armazenar para análise psicológica.
+- **Framework**: NestJS 11.0.1
+- **Linguagem**: TypeScript 5.9.3
+- **Database**: PostgreSQL com TypeORM 0.3.28
+- **Testes**: Jest 30.2.0 com Testcontainers
+- **Message Broker**: Kafka com kafkajs 2.2.4
+- **Package Manager**: pnpm 10.22.0
+- **Validação**: Zod 4.1.13 + class-validator 0.14.3
+- **Extração Texto**: office-text-extractor 4.0.0
 
-**Tipo:** Microsserviço/API  
-**Stack Principal:** NestJS, TypeScript, Kafka, PostgreSQL, TypeORM  
-**Linguagem:** TypeScript 5.9.3
+## 2. Arquitetura do Projeto
 
-## 🏗️ Estrutura do Projeto
+- **Estrutura de pastas**: Domain-Driven Design (DDD) com Clean Architecture
+- **Padrão arquitetural**: Ports & Adapters
+- **Camadas identificadas**:
+  - `src/core/` - Domínio puro (entidades, eventos, either pattern)
+  - `src/domain/` - Domínio da aplicação (casos de uso, repositórios)
+  - `src/infra/` - Infraestrutura (database, kafka, extração)
+  - `test/` - Testes com factories e helpers
 
-```
-src/
-├── core/                   # Camada de domínio puro (DDD)
-│   ├── entities/           # Entidades base (Entity, AggregateRoot)
-│   ├── errors/             # Erros de domínio
-│   ├── events/             # Sistema de eventos de domínio
-│   ├── ports/              # Interfaces/portas
-│   ├── either.ts           # Either pattern para error handling
-│   └── optional.ts         # Tipo Optional
-├── domain/                 # Domínio da aplicação
-│   ├── application/        # Casos de uso e repositórios
-│   │   ├── extraction/     # Extração de texto
-│   │   ├── repositories/   # Interfaces de repositórios
-│   │   ├── storage/        # Upload de arquivos
-│   │   └── use-cases/      # Casos de uso
-│   └── enterprise/         # Entidades de negócio
-│       ├── entities/       # Entidades principais (Document)
-│       └── events/         # Eventos de domínio
-└── infra/                  # Camada de infraestrutura
-    ├── database/           # Configuração TypeORM
-    │   ├── entities/       # Entidades TypeORM
-    │   ├── migrations/     # Migrações
-    │   ├── mappers/        # Mappers domínio ↔ infra
-    │   └── repositories/   # Implementações TypeORM
-    ├── env/                # Configuração de ambiente
-    ├── extraction/         # Implementação extração texto
-    └── handlers/           # Handlers Kafka/NestJS
+## 3. Princípios de Código (Top Priority - AI lê primeiro)
 
-test/                       # Testes e factories
-├── extraction/             # Doubles para testes
-├── factories/              # Factory pattern
-├── repositories/           # Repositórios de teste
-└── storage/                # Storage de teste
-```
+- **DDD rigoroso**: Lógica de negócio apenas em domain, nunca em infra
+- **Either pattern**: Sempre usar Left/Right para error handling em casos de uso
+- **Event-driven**: Usar domain events para mudanças de estado importantes
+- **Injeção de dependência**: Construtor com readonly properties
+- **Interfaces sempre**: Repositórios e serviços usam interfaces em domain
+- **Imutabilidade**: Props readonly, getters em entidades, sem setters públicos
 
-## 🎯 Padrões e Convenções
+**NUNCA**:
 
-### Nomenclatura
+- Colocar lógica de negócio em controllers ou repositories
+- Usar exceptions para fluxo normal, preferir Either pattern
+- Acessar infraestrutura diretamente do domain
+- Criar entidades sem factories em testes
 
-- **Arquivos:** kebab-case (ex: `upload-and-extract-text.ts`)
-- **Classes/Interfaces:** PascalCase (ex: `ProcessDocuments`, `DocumentProps`)
-- **Funções/Métodos:** camelCase (ex: `execute`, `create`)
-- **Variáveis:** camelCase
-- **Constantes:** UPPER_SNAKE_CASE (ex: `DATABASE_HOST`)
-- **Entidades:** Nome singular (ex: `Document`, não `Documents`)
+**SEMPRE**:
 
-### Organização de Código
+- Usar path aliases `@/*` para src e `@test/*` para test
+- Colocar testes unitários no mesmo arquivo com .spec.ts
+- Usar aggregates para entidades com identidade própria
+- Publicar domain events após mudanças de estado
 
-- **Arquitetura:** Domain-Driven Design (DDD) com Clean Architecture
-- **Separação clara:** Domain (regras) ↔ Application (casos de uso) ↔ Infrastructure (detalhes)
-- **Ports & Adapters:** Interfaces em domain, implementações em infra
-- **Event-Driven:** Domain events para comunicação assíncrona
-- **Pattern imports:** `@/*` para src, `@test/*` para test
+## 4. Convenções de Nomenclatura
 
-### Estilo de Código
+- **Variáveis/Funções**: camelCase
+- **Componentes/Classes**: PascalCase
+- **Arquivos**: kebab-case.ts
+- **Constantes**: SCREAMING_SNAKE_CASE
+- **Entidades**: Singular (Document, não Documents)
+- **Casos de uso**: Verbo + Substantivo (ExtractDocumentText)
 
-- **Aspas:** Duplas
-- **Ponto e vírgula:** Sim
-- **Indentação:** 2 espaços
-- **TypeScript:** Strict mode habilitado
-- **Error handling:** Either pattern (Left/Right)
-- **Imutabilidade:** Props readonly, getters em entidades
+## 5. Imports e Estrutura de Arquivos
 
-## 🛠️ Tecnologias
+- **Ordem de imports**:
+  1. Node.js/core modules
+  2. External libraries
+  3. Internal modules (@/\*)
+  4. Relative imports
+- **Uso de alias**: Sim, `@/*` para src, `@test/*` para test
+- **Barrel exports**: Sim, em pastas de interfaces e tipos
 
-### Core
+## 6. Gerenciamento de Estado
 
-- **NestJS 11.0.1** - Framework Node.js
-- **TypeScript 5.9.3** - Linguagem principal
-- **Node.js** - Runtime
+- **Domain Events**: Pattern para comunicação assíncrona
+- **Aggregates**: Para consistência de entidades relacionadas
+- **Immutable entities**: Props readonly, sem mutação direta
 
-### Principais Dependências
+## 7. Tratamento de Erros
 
-- **@nestjs/microservices 11.1.9** - Comunicação Kafka
-- **@nestjs/typeorm 11.0.0** - ORM PostgreSQL
-- **kafkajs 2.2.4** - Cliente Kafka
-- **typeorm 0.3.28** - ORM
-- **pg 8.16.3** - Driver PostgreSQL
-- **office-text-extractor 4.0.0** - Extração texto Office
-- **zod 4.1.13** - Validação
-- **class-validator 0.14.3** - Validação DTOs
+- **Pattern**: Either<L, R> com Left para erros, Right para sucesso
+- **Classes de erro**: Específicas por domínio em `src/core/errors/`
+- **Use cases**: Sempre retornam Either
+- **Validation**: Zod para DTOs, class-validator para entidades
 
-### Ferramentas de Desenvolvimento
+## 8. Testes
 
-- **pnpm 10.22.0** - Package manager
-- **Jest 30.2.0** - Test runner
-- **ESLint 9.39.2** - Linting (config @psyscreen)
-- **Prettier 3.7.4** - Formatação (config @psyscreen)
-- **SWC** - Compilação TypeScript
-- **Testcontainers** - Testes integração
+- **Estratégia**: AAA (Arrange, Act, Assert)
+- **Coverage**: Scripts disponíveis, alvo 80%+
+- **Naming**: .spec.ts no mesmo arquivo, .test.ts para arquivos separados
+- **Factories**: Pattern em `test/factories/` para criação de entidades
+- **Integração**: Testcontainers em docker-compose.test.yml
 
-## 📝 Regras de Desenvolvimento
+## 9. Performance e Otimização
 
-### Gerais
+- **Compilação**: SWC para TypeScript
+- **Database**: TypeORM com migrations versionadas
+- **Kafka**: Message patterns para comunicação assíncrona
+- **Lazy loading**: Para entidades pesadas quando necessário
 
-- **DDD rigoroso:** Lógica de negócio apenas em domain
-- **Injeção de dependência:** Construtor com readonly
-- **Interfaces sempre:** Repositórios e serviços usam interfaces
-- **Eventos de domínio:** Para mudanças de estado importantes
-- **Either pattern:** Sempre retornar Either para casos de uso
-- **Factory pattern:** Para criação de entidades em testes
+## 10. Segurança
 
-### Específicas do Framework
+- **Validação**: Zod schemas para todos os inputs
+- **Sanitização**: Class-validator para DTOs
+- **Environment**: Variáveis via @nestjs/config
+- **Database**: PostgreSQL com conexões gerenciadas
 
-- **NestJS modules:** Organização por feature (database, extraction)
-- **Decorators:** @Injectable() em serviços, @Controller() em handlers
-- **MessagePattern:** Para comunicação Kafka
-- **TypeORM entities:** Separadas das domain entities
-- **Mappers:** Conversão entre domain e infra entities
+## 11. Subdiretórios com Regras Específicas
 
-### Qualidade de Código
+- `src/core/` - CLAUDE.md próprio para regras de domínio puro
+- `src/domain/application/` - CLAUDE.md para casos de uso
+- `src/infra/database/` - CLAUDE.md para TypeORM e mapeamento
+- `src/infra/extraction/` - CLAUDE.md para extração de texto
+- `test/` - CLAUDE.md para padrões de teste
 
-- **TypeScript strict:** Tipagem obrigatória
-- **Testes unitários:** .spec.ts mesmo arquivo
-- **Testes integração:** Config separada (jest.integration.config.ts)
-- **Coverage:** Scripts de cobertura disponíveis
-- **Error handling:** Classes de erro específicas por domínio
+## 12. Quando Pedir Ajuda
 
-## 🚀 Scripts Disponíveis
+- **Requisito ambíguo**: Listar perguntas específicas e pausar
+- **Refatorações grandes**: Criar plano com etapas antes de executar
+- **Conflito com regras**: Alertar e sugerir abordagem alternativa
+- **Novas tecnologias**: Verificar compatibilidade com stack atual
+
+## 13. Comandos Essenciais
 
 ```bash
 # Desenvolvimento
-npm run start:dev          # Inicia com watch e dotenv
-npm run start:debug        # Inicia com debug
-npm run check              # Type checking sem emitir
-npm run lint               # ESLint com auto-fix
-npm run format             # Prettier formatação
+pnpm start:dev          # Watch mode com dotenv
+pnpm check              # Type checking
+pnpm lint               # ESLint auto-fix
+pnpm format             # Prettier
 
-# Build
-npm run build              # Build para produção
-npm run start:prod         # Executa build produção
-
-# Database (TypeORM)
-npm run migration:generate # Gera nova migração
-npm run migration:run:dev  # Executa migrações dev
-npm run migration:run:prod # Executa migrações prod
-npm run migration:revert   # Reverte última migração
-npm run migration:show     # Mostra status migrações
+# Database
+pnpm migration:generate # Nova migração
+pnpm migration:run:dev  # Executar migrações
 
 # Testes
-npm run test               # Unit tests
-npm run test:watch         # Watch mode
-npm run test:cov           # Com coverage
-npm run test:integration   # Integração com containers
-
-# Docker
-docker-compose up          # Sobe PostgreSQL + Kafka
-docker-compose -f docker-compose.test.yml up # Ambiente testes
+pnpm test               # Unitários
+pnpm test:integration   # Com Testcontainers
+pnpm test:cov           # Coverage
 ```
 
-## 💡 Notas Importantes
+## 14. Padrões Específicos do Projeto
 
-- **Microserviço puro:** Sem endpoints HTTP, comunicação apenas via Kafka
-- **Extração de texto:** Suporte para PDF e documentos Office
-- **Event-driven:** Publica eventos após processamento
-- **Config centralizada:** Usa @psyscreen/config para ESLint/Prettier/TSConfig
-- **Path aliases:** `@/*` mapeia para src/, `@test/*` para test/
-- **Database:** PostgreSQL com UUID primary keys
-- **Kafka:** Confluent Platform com Zookeeper
-- **Testes:** Unitários + Integração com Testcontainers
+### Either Pattern Usage
 
-## 🔄 Atualizações
+```typescript
+// Sempre retornar Either em use cases
+type UseCaseResponse<T, E = Error> = Promise<Either<E, T>>
 
-Este documento deve ser atualizado quando:
+// Exemplo:
+const response = await useCase.execute(params)
+if (response.isLeft()) {
+  // handle error
+  return left(response.value)
+}
+return right(response.value)
+```
 
-- Novos casos de uso forem adicionados
-- Novos tipos de documentos forem suportados
-- Arquitetura DDD for modificada
-- Novas tecnologias forem integradas
-- Padrões de comunicação Kafka mudarem
+### Domain Events
+
+```typescript
+// Publicar eventos após mudanças de estado
+if (isNewDocument) {
+  document.addDomainEvent(new DocumentTextExtractedEvent(document))
+}
+```
+
+### Factory Pattern para Testes
+
+```typescript
+// Em test/factories/make-document.ts
+export function makeDocument(override?: Partial<DocumentProps>) {
+  return Document.create({
+    originalName: 'test.pdf',
+    url: 'https://test.com/file.pdf',
+    extractedText: 'Sample text',
+    ...override,
+  })
+}
+```
