@@ -92,19 +92,87 @@ Use o template `.windsurf/templates/feature-spec-template.md` como base para cri
 - ✅ **Sub-planos** para features grandes (>5 fases)
 - ✅ **Nomenclatura consistente** com o projeto
 
+### manage-ai-rules
+
+Workflow para gerenciar arquivos CLAUDE.md (regras para agentes de IA) com 3 modos de operação:
+
+#### Modos de Operação
+
+```bash
+# Full-scan: análise completa do projeto
+windsurf run manage-ai-rules --mode full-scan
+
+# Feature-driven: atualização baseada em feature específica
+windsurf run manage-ai-rules --mode feature-driven --plan plans/auth-system-plan.md
+
+# Folder-focused: análise de pasta específica
+windsurf run manage-ai-rules --mode folder-focused --folder src/domain
+```
+
+#### O que o Workflow Faz
+
+- Detecta stack tecnológico e padrões do projeto
+- Cria/atualiza CLAUDE.md principal e de subdiretórios
+- Gera templates baseados no código real
+- Identifica pontos de acoplamento e dependências
+
+### review-and-test
+
+Workflow abrangente para refatoração, testes e validação de código.
+
+#### Como Usar
+
+```bash
+# Executar com plano da feature
+windsurf run review-and-test --feature-plan-path plans/auth-system-plan.md
+```
+
+#### O que o Workflow Faz
+
+1. **Análise de Refatoração**: Identifica TODOs, debug statements, oportunidades
+2. **Testes Automáticos**: Executa suite de testes com retry
+3. **Verificação Manual**: Inicia servidor para verificação manual
+4. **Validação de Qualidade**: Type-check, lint, build
+5. **Relatório Final**: Gera relatório completo com status
+
+### smart-commit
+
+Workflow inteligente para geração e execução de commits com aprovação.
+
+#### Como Usar
+
+```bash
+# Executar (busca plano automaticamente)
+windsurf run smart-commit
+
+# Com plano específico
+windsurf run smart-commit --feature-plan-path plans/auth-system-plan.md
+```
+
+#### O que o Workflow Faz
+
+1. **Análise de Mudanças**: Identifica tipos de arquivos modificados
+2. **Geração de Mensagem**: Cria commit message seguindo conventional commits
+3. **Aprovação Humana**: Mostra preview e pede aprovação
+4. **Execução**: Aplica commit se aprovado
+5. **Sugestões**: Oferece dividir em múltiplos commits se necessário
+
 ## Estrutura de Diretórios
 
 ```
 .windsurf/
 ├── workflows/
-│   ├── create-feature-plan.yml     # Workflow principal de planejamento
-│   └── execute-feature-plan.yml     # Workflow de implementação
+│   ├── create-feature-plan.md         # Workflow principal de planejamento
+│   ├── execute-feature-plan.md        # Workflow de implementação
+│   ├── manage-ai-rules.md              # Workflow para gerenciar CLAUDE.md
+│   ├── review-and-test.md              # Workflow de revisão e testes
+│   └── smart-commit.md                 # Workflow inteligente de commits
 ├── templates/
-│   └── feature-spec-template.md     # Template para especificações
-├── execution-state.json             # Estado persistente de execução
-└── README.md                        # Este arquivo
+│   └── feature-spec-template.md        # Template para especificações
+├── execution-state.json                # Estado persistente de execução
+└── README.md                           # Este arquivo
 
-plans/                              # Diretório de saída dos planos
+plans/                                  # Diretório de saída dos planos
 ├── [feature-1]-plan.md
 ├── [feature-2]-plan.md
 └── ...
@@ -112,7 +180,7 @@ plans/                              # Diretório de saída dos planos
 
 ## Configuração
 
-Os workflows são configurados via arquivos YAML no diretório `workflows/`. Cada workflow define:
+Os workflows são configurados via arquivos Markdown no diretório `workflows/`. Cada workflow define:
 
 - **Input**: Como receber dados do usuário
 - **Steps**: Etapas de execução
@@ -146,14 +214,12 @@ windsurf validate workflows
 # Ver status de execução
 windsurf status
 
-# Usar script helper para execute-feature-plan
-./.windsurf/execute-feature-plan.sh --help
-
-# Exemplos de uso:
-./.windsurf/execute-feature-plan.sh plans/auth-system-plan.md
-./.windsurf/execute-feature-plan.sh auth-system
-./.windsurf/execute-feature-plan.sh --status
-./.windsurf/execute-feature-plan.sh --resume
+# Exemplos de uso dos workflows:
+windsurf run create-feature-plan
+windsurf run execute-feature-plan plans/auth-system-plan.md
+windsurf run manage-ai-rules --mode full-scan
+windsurf run review-and-test --feature-plan-path plans/auth-system-plan.md
+windsurf run smart-commit
 ```
 
 ## Exemplo de Uso Completo
@@ -173,9 +239,6 @@ cp .windsurf/sample-feature-plan.md plans/my-feature-plan.md
 ```bash
 # Usando o workflow diretamente
 windsurf run execute-feature-plan plans/my-feature-plan.md
-
-# Ou usando o script helper
-./.windsurf/execute-feature-plan.sh my-feature
 ```
 
 ### 3. Controlar a execução
@@ -189,14 +252,18 @@ Durante a execução, o workflow irá pausar e mostrar opções:
 - `pause` - Pausar execução
 - `cancel` - Cancelar tudo
 
-### 4. Retomar execução
+### 4. Revisar e Testar
 
 ```bash
-# Se pausado, pode retomar depois
-./.windsurf/execute-feature-plan.sh --resume
+# Após implementação, revisar e testar
+windsurf run review-and-test --feature-plan-path plans/my-feature-plan.md
+```
 
-# Ver status atual
-./.windsurf/execute-feature-plan.sh --status
+### 5. Commit Inteligente
+
+```bash
+# Fazer commit das mudanças
+windsurf run smart-commit
 ```
 
 ## Contribuindo
@@ -204,10 +271,11 @@ Durante a execução, o workflow irá pausar e mostrar opções:
 Ao adicionar novos workflows:
 
 1. Siga a estrutura de diretórios existente
-2. Documente o propósito e uso
-3. Inclua validações apropriadas
-4. Teste antes de commitar
-5. Atualize este README
+2. Use formato Markdown para os arquivos de workflow
+3. Documente o propósito e uso
+4. Inclua validações apropriadas
+5. Teste antes de commitar
+6. Atualize este README
 
 ## Suporte
 
