@@ -11,8 +11,8 @@ Todos os módulos de infraestrutura seguem o padrão de **Inversão de Dependên
   imports: [DependênciasExternas],
   providers: [
     {
-      provide: InterfaceAbstrata,  // Ex: Uploader
-      useClass: ImplementaçãoConcreta,  // Ex: SupabaseStorageService
+      provide: InterfaceAbstrata, // Ex: Uploader
+      useClass: ImplementaçãoConcreta, // Ex: SupabaseStorageService
     },
   ],
   exports: [InterfaceAbstrata],
@@ -66,18 +66,21 @@ src/infra/
 ### 🎯 Padrões por Tipo de Componente
 
 #### **Storage Modules**
+
 - Interface: `Uploader` (domain layer)
 - Implementação: `SupabaseStorageService`
 - Módulo: `StorageModule`
 - Dependência: `EnvModule`
 
-#### **Extraction Modules**  
+#### **Extraction Modules**
+
 - Interface: `TextExtractor` (domain layer)
 - Implementação: `OfficeTextExtractorService`
 - Módulo: `ExtractionModule`
 - Dependência: Nenhuma (puro)
 
 #### **Database Modules**
+
 - Interface: `DocumentsRepository` (domain layer)
 - Implementação: `TypeOrmDocumentsRepository`
 - Módulo: `DatabaseModule`
@@ -86,6 +89,7 @@ src/infra/
 ### 🔧 Configuração de Serviços
 
 #### **Padrão Constructor**
+
 ```typescript
 @Injectable()
 export class SupabaseStorageService extends Uploader {
@@ -101,6 +105,7 @@ export class SupabaseStorageService extends Uploader {
 ```
 
 #### **Validação de Ambiente**
+
 - Schema Zod em `env.ts` garante tipos
 - Erros em startup se variáveis faltam
 - Defaults para valores opcionais
@@ -131,20 +136,40 @@ export class SupabaseStorageService extends Uploader {
 - ✅ Exportar apenas interfaces
 - ✅ Manter implementações desacopladas
 
+## 🚀 **Bootstrap e AppModule**
+
+### **AppModule - Módulo Raiz**
+
+- **Importar apenas `HandlersModule`**
+- **ConfigModule global** com validação
+- **Delegar dependências** para módulos especializados
+
+### **Main.ts - Bootstrap**
+
+- **KafkaOptions tipado** e configurável
+- **Variáveis de ambiente** com defaults `??`
+- **Sem console logs** no bootstrap
+
+_Ver `BOOTSTRAP.md` para detalhes completos de configuração._
+
 ---
 
 ## 🔄 Exemplo Prático Completo
 
 ### 1. Domain Layer (Interface)
+
 ```typescript
 // src/domain/application/storage/uploader.ts
 export abstract class Uploader {
   abstract upload(params: UploadParams): Promise<{ url: string }>
-  abstract generatePresignedUrl(params: PresignedUrlParams): Promise<PresignedUrlResponse>
+  abstract generatePresignedUrl(
+    params: PresignedUrlParams
+  ): Promise<PresignedUrlResponse>
 }
 ```
 
 ### 2. Infra Layer (Implementação)
+
 ```typescript
 // src/infra/storage/supabase-storage.service.ts
 @Injectable()
@@ -152,7 +177,7 @@ export class SupabaseStorageService extends Uploader {
   constructor(private readonly envService: EnvService) {
     super()
   }
-  
+
   async upload(params: UploadParams): Promise<{ url: string }> {
     // Implementação usando envService
   }
@@ -160,6 +185,7 @@ export class SupabaseStorageService extends Uploader {
 ```
 
 ### 3. Module (Inversão)
+
 ```typescript
 // src/infra/storage/storage.module.ts
 @Module({
@@ -175,13 +201,30 @@ export class SupabaseStorageService extends Uploader {
 export class StorageModule {}
 ```
 
-### 4. Uso em Use Cases
+### 4. AppModule (Bootstrap)
+
+```typescript
+// src/infra/app.module.ts
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      validate: (env) => envSchema.parse(env),
+      isGlobal: true,
+    }),
+    HandlersModule, // Apenas handlers module!
+  ],
+})
+export class AppModule {}
+```
+
+### 5. Uso em Use Cases
+
 ```typescript
 // src/domain/application/use-cases/generate-presigned-url.ts
 @Injectable()
 export class GeneratePresignedUrl {
   constructor(
-    private readonly uploader: Uploader  // Interface abstrata
+    private readonly uploader: Uploader // Interface abstrata
   ) {}
 }
 ```

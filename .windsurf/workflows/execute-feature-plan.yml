@@ -1,0 +1,469 @@
+name: execute-feature-plan
+description: >
+  Comprehensive workflow for implementing features following approved plans.
+  This workflow provides maximum safety, human control, and code quality through
+  iterative micro-step implementation with automatic testing and rollback capabilities.
+
+version: '1.0'
+
+# Input configuration
+input:
+  type: flexible
+  description: 'Path to plan file (ex: plans/auth-system-plan.md) OR feature name (auto-searches in plans/)'
+  required: true
+  validation:
+    - type: plan_file_exists
+      message: 'Plan file must exist in plans/ directory'
+    - type: plan_structure_valid
+      message: 'Plan file must contain all required sections'
+
+# Workflow execution context
+context:
+  # Project configuration detection
+  project_config:
+    package_manager: 'pnpm' # npm, yarn, pnpm, bun
+    framework: 'auto-detect' # nestjs, nextjs, express, etc
+    test_framework: 'auto-detect' # jest, vitest, mocha, etc
+    language: 'typescript'
+
+  # Directory structure for this project
+  project_structure:
+    source_dir: 'src'
+    test_dir: 'test'
+    plans_dir: 'plans'
+    windsurf_dir: '.windsurf'
+
+  # Git configuration
+  git_config:
+    branch_pattern: 'feature/{{feature_name}}'
+    commit_convention: 'conventional'
+    auto_checkpoint: true
+
+  # Testing configuration
+  testing:
+    run_unit_tests: true
+    run_integration_tests: true
+    run_e2e_tests: false
+    coverage_threshold: 80
+
+  # Quality gates
+  quality_gates:
+    lint_required: true
+    typecheck_required: true
+    build_required: true
+    tests_required: true
+
+# Workflow steps
+steps:
+  - name: preparation-phase
+    description: 'Initial setup and plan validation'
+    actions:
+      - name: load-and-parse-plan
+        description: 'Read and completely parse the plan file'
+        action: parse_file
+        config:
+          file_path: '{{input_plan_path}}'
+          validate_sections: true
+          required_sections:
+            - 'Entendimento do Requisito'
+            - 'Análise do Codebase Atual'
+            - 'Design Proposto'
+            - 'Implementação - Fases Incrementais'
+            - 'Plano de Testes'
+            - 'Riscos e Mitigações'
+            - 'Rollback e Contingência'
+            - 'Checklist de Implementação'
+
+      - name: create-feature-branch
+        description: 'Create git branch for the feature'
+        action: git_create_branch
+        config:
+          branch_name: 'feature/{{feature_name}}'
+          base_branch: 'main'
+
+      - name: initial-commit
+        description: 'Make initial commit'
+        action: git_commit
+        config:
+          message: 'chore: start implementation of {{feature_name}}'
+          files: []
+
+      - name: list-phases
+        description: 'Extract and display all phases from the plan'
+        action: extract_phases
+        config:
+          output_format: 'numbered_list'
+
+      - name: phase-selection
+        description: 'Ask user which phase to start with'
+        action: human_input
+        config:
+          message: 'Começar pela Fase 1 ou pular para outra fase específica?'
+          options:
+            - 'Fase 1'
+            - 'Fase 2'
+            - 'Fase 3'
+            - 'Fase 4'
+            - 'Fase 5'
+            - 'Custom phase number'
+
+  - name: implementation-loop
+    description: 'Iterative implementation by phases'
+    actions:
+      - name: phase-preparation
+        description: 'Prepare for current phase implementation'
+        action: prepare_phase
+        config:
+          show_summary: true
+          analyze_existing_files: true
+          create_checkpoint: true
+
+      - name: break-phase-into-micro-steps
+        description: 'Divide phase into atomic micro-steps'
+        action: create_micro_steps
+        config:
+          max_files_per_step: 3
+          step_types:
+            - 'create_structure'
+            - 'add_interfaces'
+            - 'implement_methods'
+            - 'add_validations'
+            - 'write_unit_tests'
+            - 'write_integration_tests'
+          show_preview: true
+
+      - name: micro-step-approval
+        description: 'Ask for approval of micro-step division'
+        action: human_input
+        config:
+          message: 'Aprovar esta divisão de micro-steps?'
+          options:
+            - 'approve'
+            - 'modify'
+            - 'regenerate'
+
+  - name: micro-step-execution-loop
+    description: 'Execute each micro-step with full control loop'
+    actions:
+      - name: generate-code
+        description: 'Generate clean code following project patterns'
+        action: generate_code
+        config:
+          follow_cursor_rules: true
+          include_comments: true
+          generate_tests: true
+          show_diff: true
+
+      - name: wait-for-approval
+        description: 'Wait for explicit human approval'
+        action: human_input
+        config:
+          message: 'Diff gerado acima. Opções: [apply] [edit] [skip] [rollback]'
+          options:
+            - 'apply'
+            - 'edit'
+            - 'skip'
+            - 'rollback'
+          required: true
+
+      - name: run-quality-checks
+        description: 'Run linting, type-check, and tests'
+        action: quality_checks
+        config:
+          checks:
+            - lint
+            - typecheck
+            - unit_tests
+            - build
+          fail_fast: false
+
+      - name: auto-correction-loop
+        description: 'Auto-correct failures with surgical fixes'
+        action: auto_correct
+        config:
+          max_attempts: 3
+          show_fix_diff: true
+          require_approval: true
+
+      - name: commit-micro-step
+        description: 'Commit successful micro-step'
+        action: git_commit
+        config:
+          message_pattern: '[type]: [short description of micro-step]'
+          types:
+            - 'feat'
+            - 'fix'
+            - 'refactor'
+            - 'test'
+            - 'chore'
+
+      - name: update-progress
+        description: 'Update progress and continue to next micro-step'
+        action: update_progress
+        config:
+          show_completion: true
+          continue_loop: true
+
+  - name: phase-completion
+    description: 'Complete current phase and prepare for next'
+    actions:
+      - name: run-full-test-suite
+        description: 'Run complete test suite'
+        action: run_tests
+        config:
+          suite: 'full'
+          coverage: true
+
+      - name: update-plan-progress
+        description: 'Mark phase as completed in plan.md'
+        action: update_file
+        config:
+          file_path: '{{plan_file_path}}'
+          pattern: '[ ] Fase {{current_phase}}'
+          replacement: '[x] Fase {{current_phase}} completa e testada'
+
+      - name: phase-commit
+        description: 'Commit phase completion'
+        action: git_commit
+        config:
+          message: 'chore: complete phase {{current_phase}} - {{phase_name}}'
+
+      - name: next-phase-prompt
+        description: 'Ask whether to continue to next phase'
+        action: human_input
+        config:
+          message: 'Fase {{current_phase}} concluída. Continuar para Fase {{next_phase}} ou pausar?'
+          options:
+            - 'continue'
+            - 'pause'
+            - 'finish'
+
+  - name: finalization
+    description: 'Complete implementation and generate summary'
+    actions:
+      - name: final-quality-checks
+        description: 'Run all quality checks one final time'
+        action: quality_checks
+        config:
+          checks:
+            - lint
+            - typecheck
+            - unit_tests
+            - integration_tests
+            - build
+            - coverage
+
+      - name: update-documentation
+        description: 'Update README and other documentation'
+        action: update_documentation
+        config:
+          update_readme: true
+          update_api_docs: true
+          update_changelog: true
+
+      - name: final-documentation-commit
+        description: 'Commit documentation updates'
+        action: git_commit
+        config:
+          message: 'docs: update documentation for {{feature_name}}'
+
+      - name: generate-implementation-summary
+        description: 'Generate comprehensive implementation summary'
+        action: generate_summary
+        config:
+          include:
+            - completed_phases
+            - created_files
+            - modified_files
+            - added_tests
+            - coverage_stats
+            - commit_list
+            - plan_adjustments
+            - next_steps
+          format: 'markdown'
+
+# Control commands handling
+control_commands:
+  apply:
+    description: 'Apply the shown diff'
+    action: apply_diff
+
+  edit:
+    description: 'Allow manual editing before applying'
+    action: enable_edit_mode
+
+  skip:
+    description: 'Skip current micro-step'
+    action: skip_step
+
+  rollback:
+    description: 'Rollback to last commit'
+    action: git_reset_hard
+
+  pause:
+    description: 'Pause execution and save state'
+    action: save_state
+
+  resume:
+    description: 'Resume from saved state'
+    action: load_state
+
+  status:
+    description: 'Show current progress'
+    action: show_status
+
+  next-phase:
+    description: 'Skip to next phase'
+    action: skip_to_next_phase
+
+  cancel:
+    description: 'Abort and rollback completely'
+    action: abort_and_rollback
+
+# State persistence
+state_persistence:
+  file: '.windsurf/execution-state.json'
+  format: 'json'
+  save_points:
+    - after_phase_completion
+    - after_micro_step
+    - on_pause
+    - on_error
+
+# State schema
+state_schema:
+  feature: 'string'
+  currentPhase: 'number'
+  currentMicroStep: 'number'
+  completedSteps: 'array'
+  failedAttempts: 'array'
+  totalCommits: 'number'
+  testsStatus: 'string'
+  lastUpdate: 'datetime'
+  branchName: 'string'
+  planFilePath: 'string'
+
+# Quality rules (ABSOLUTE)
+quality_rules:
+  human_control:
+    - 'NEVER apply changes without explicit approval'
+    - 'NEVER skip tests even if seems trivial'
+    - 'NEVER make unplanned refactors without asking'
+    - 'ALWAYS show complete diff before apply'
+    - 'ALWAYS pause after each micro-step'
+    - 'ALWAYS run tests after each apply'
+
+  code_quality:
+    - 'Follow EXACTLY existing project patterns'
+    - 'Use same naming, folder structure, imports'
+    - 'Maintain architecture consistency (DDD, Clean Arch)'
+    - 'Add only necessary code - no over-engineering'
+    - 'Clean, readable, non-duplicated code'
+
+  testing:
+    - 'Create tests for EVERY new method/function'
+    - 'Cover happy path + edge cases from plan'
+    - 'Tests must pass BEFORE proceeding'
+    - 'If test fails 3x, escalate to human'
+
+  git_commits:
+    - 'Small and frequent commits (1 per successful micro-step)'
+    - 'Descriptive messages following Conventional Commits'
+    - 'Create checkpoints before risky changes'
+    - 'Easy rollback to any point'
+
+# Tool integration
+tool_integration:
+  package_manager_detection:
+    - check_lockfile:
+        ['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb']
+    - fallback_to_pnpm: true
+
+  framework_detection:
+    - check_dependencies: ['@nestjs/core', 'next', 'express', 'fastify']
+    - check_config: ['nest-cli.json', 'next.config.js']
+
+  test_framework_detection:
+    - check_dev_dependencies: ['jest', 'vitest', 'mocha']
+    - check_config: ['jest.config.ts', 'vitest.config.ts']
+
+  monorepo_support:
+    - detect_workspace: ['pnpm-workspace.yaml', 'lerna.json', 'nx.json']
+    - handle_multiple_packages: true
+
+# Error handling
+error_handling:
+  on_plan_validation_failure:
+    action: 'show_validation_errors'
+    recovery: 'fix_plan_or_abort'
+
+  on_branch_creation_failure:
+    action: 'switch_to_existing_branch'
+    recovery: 'continue_with_warning'
+
+  on_quality_check_failure:
+    action: 'enter_auto_correction_loop'
+    max_attempts: 3
+    recovery: 'escalate_to_human'
+
+  on_git_operation_failure:
+    action: 'stash_changes_and_retry'
+    recovery: 'manual_intervention_required'
+
+  on_file_creation_failure:
+    action: 'check_permissions_and_retry'
+    recovery: 'create_in_alternative_location'
+
+# Output configuration
+output:
+  execution_log: '.windsurf/execution.log'
+  progress_display: 'real_time'
+  summary_format: 'markdown'
+
+# Template for implementation summary
+implementation_summary_template: |
+  ## Resumo da Implementação - {{feature_name}}
+
+  - ✓ Fases completadas: {{completed_phases}}/{{total_phases}}
+  - ✓ Arquivos criados: {{created_files_list}}
+  - ✓ Arquivos modificados: {{modified_files_list}}
+  - ✓ Testes adicionados: {{test_count}}
+  - ✓ Coverage: {{coverage_percentage}}%
+  - ✓ Commits: {{commit_count}} ({{commit_list}})
+  - ⚠ Ajustes feitos ao plano original: {{plan_adjustments}}
+  - 📋 Próximos passos sugeridos: {{next_steps}}
+
+  ### Detalhes da Implementação
+
+  #### Fases Implementadas
+  {{phases_details}}
+
+  #### Métricas de Qualidade
+  - Lint: {{lint_status}}
+  - TypeCheck: {{typecheck_status}}
+  - Build: {{build_status}}
+  - Testes Unitários: {{unit_tests_status}}
+  - Testes de Integração: {{integration_tests_status}}
+
+  #### Tempo de Execução
+  - Início: {{start_time}}
+  - Fim: {{end_time}}
+  - Duração total: {{total_duration}}
+
+# Metadata
+metadata:
+  created_by: 'Windsurf Cascade'
+  version: '1.0.0'
+  compatible_with:
+    - 'nestjs'
+    - 'typescript'
+    - 'ddd'
+    - 'event_driven'
+    - 'pnpm'
+    - 'jest'
+  tags:
+    - 'implementation'
+    - 'feature-development'
+    - 'quality-gates'
+    - 'human-control'
+    - 'iterative-development'

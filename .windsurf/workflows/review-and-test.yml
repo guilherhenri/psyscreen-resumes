@@ -1,0 +1,283 @@
+name: "Review and Test Workflow"
+description: "Comprehensive workflow for code refactoring, testing, and validation"
+version: "1.0"
+
+parameters:
+  - name: "feature_plan_path"
+    type: "string"
+    required: true
+    description: "Path to the feature plan.md file"
+
+steps:
+  - name: "load-feature-plan"
+    description: "Load and analyze the feature plan"
+    actions:
+      - type: "read_file"
+        path: "{{feature_plan_path}}"
+        output: "feature_plan"
+    
+  - name: "analyze-modified-files"
+    description: "Analyze all modified and created files"
+    actions:
+      - type: "bash"
+        command: "git status --porcelain"
+        output: "git_status"
+      - type: "bash"
+        command: "git diff --name-only HEAD~1"
+        output: "modified_files"
+    
+  - name: "refactor-analysis"
+    description: "Analyze code for refactoring opportunities"
+    actions:
+      - type: "parallel"
+        actions:
+          - type: "grep_search"
+            search_path: "src/"
+            query: "TODO|FIXME|XXX"
+            output: "code_todos"
+          - type: "grep_search"
+            search_path: "src/"
+            query: "console\\.log|console\\.warn|console\\.error"
+            output: "debug_statements"
+          - type: "bash"
+            command: "find src/ -name '*.ts' -exec wc -l {} + | sort -n"
+            output: "file_sizes"
+    
+  - name: "generate-refactor-suggestions"
+    description: "Generate safe refactoring suggestions"
+    actions:
+      - type: "template"
+        template: |
+          # Refactoring Analysis Report
+          
+          ## Feature Context
+          {{feature_plan.content}}
+          
+          ## Modified Files
+          {{modified_files}}
+          
+          ## Refactoring Opportunities
+          {% for todo in code_todos %}
+          - {{todo}}
+          {% endfor %}
+          
+          ## Debug Statements Found
+          {% for debug in debug_statements %}
+          - {{debug}}
+          {% endfor %}
+          
+          ## Proposed Micro-refactorings
+          1. Remove debug statements
+          2. Fix TODO/FIXME items
+          3. Optimize imports
+          4. Improve variable names
+          5. Extract duplicated logic
+        output: "refactor_report"
+    
+  - name: "request-refactor-approval"
+    description: "Request approval for refactoring changes"
+    actions:
+      - type: "user_prompt"
+        message: |
+          ## Refactoring Suggestions
+          
+          {{refactor_report}}
+          
+          **Do you approve these micro-refactoring changes?**
+          
+          Type 'yes' to proceed, 'no' to skip refactoring, or 'edit' to modify suggestions.
+        output: "refactor_approval"
+        validation:
+          type: "choice"
+          options: ["yes", "no", "edit"]
+    
+  - name: "apply-refactorings"
+    description: "Apply approved refactoring changes"
+    condition: "{{refactor_approval}} == 'yes'"
+    actions:
+      - type: "parallel"
+        actions:
+          - type: "multi_edit"
+            file_path: "src/"
+            edits:
+              - old_string: "console.log"
+                new_string: "// console.log"
+                replace_all: true
+              - old_string: "console.warn"
+                new_string: "// console.warn"
+                replace_all: true
+              - old_string: "console.error"
+                new_string: "// console.error"
+                replace_all: true
+            description: "Comment out debug statements"
+          - type: "bash"
+            command: "pnpm lint --fix"
+            output: "lint_fix_output"
+      - type: "bash"
+        command: "git diff --stat"
+        output: "refactor_diff"
+    
+  - name: "run-tests"
+    description: "Execute test suite"
+    actions:
+      - type: "bash"
+        command: "pnpm test"
+        output: "test_results"
+        retry:
+          max_attempts: 2
+          delay: 5
+    
+  - name: "analyze-test-failures"
+    description: "Analyze test failures and attempt fixes"
+    condition: "{{test_results.exit_code}} != 0"
+    actions:
+      - type: "bash"
+        command: "pnpm test --verbose"
+        output: "detailed_test_results"
+      - type: "template"
+        template: |
+          ## Test Failures Detected
+          
+          {{detailed_test_results}}
+          
+          Attempting automatic fixes...
+        output: "test_failure_analysis"
+    
+  - name: "start-development-server"
+    description: "Start the application for manual verification"
+    actions:
+      - type: "bash"
+        command: "pnpm start:dev"
+        background: true
+        output: "dev_server"
+      - type: "bash"
+        command: "sleep 5"
+        output: "wait_delay"
+      - type: "bash"
+        command: "lsof -i :3000 || echo 'Port 3000 not in use'"
+        output: "port_check"
+    
+  - name: "manual-verification-prompt"
+    description: "Prompt for manual verification"
+    actions:
+      - type: "user_prompt"
+        message: |
+          ## Manual Verification Required
+          
+          🚀 **App is running** - Check the application manually
+          
+          Development server started successfully. Please verify:
+          
+          1. The feature works as expected
+          2. No visual regressions
+          3. Performance is acceptable
+          4. Error handling works correctly
+          
+          Type 'done' when verification is complete, or 'kill' to stop the server.
+        output: "manual_verification"
+        validation:
+          type: "choice"
+          options: ["done", "kill"]
+    
+  - name: "stop-development-server"
+    description: "Stop the development server"
+    condition: "{{manual_verification}} == 'kill'"
+    actions:
+      - type: "bash"
+        command: "pkill -f 'nest start' || pkill -f 'node.*dist/main.js'"
+        output: "server_stop_result"
+    
+  - name: "type-check-validation"
+    description: "Run TypeScript type checking"
+    actions:
+      - type: "bash"
+        command: "pnpm check"
+        output: "typecheck_results"
+      - type: "bash"
+        command: "pnpm lint"
+        output: "lint_results"
+    
+  - name: "fix-automatable-issues"
+    description: "Fix automatically correctable issues"
+    condition: "{{typecheck_results.exit_code}} != 0 || {{lint_results.exit_code}} != 0"
+    actions:
+      - type: "parallel"
+        actions:
+          - type: "bash"
+            command: "pnpm format"
+            output: "format_fix"
+          - type: "bash"
+            command: "pnpm lint --fix"
+            output: "lint_fix"
+      - type: "bash"
+        command: "pnpm check"
+        output: "final_typecheck"
+    
+  - name: "generate-final-report"
+    description: "Generate comprehensive final report"
+    actions:
+      - type: "template"
+        template: |
+          # ✅ RELATÓRIO - {{feature_plan.content | regex_match:'# (.+)' | first | default: 'Feature Review'}}
+          
+          ## Status Overview
+          
+          | Item | Status | Details |
+          |------|--------|---------|
+          | **Refatoração** | {% if refactor_approval == 'yes' %}✅ Aplicada{% elif refactor_approval == 'no' %}⏭️ Pulada{% else %}⏳ Pendente{% endif %} | {{refactor_diff | default: 'Nenhuma alteração'}} |
+          | **Testes** | {% if test_results.exit_code == 0 %}✅ {{test_results.stdout | regex_match: '\d+ passing' | first | default: 'OK'}}{% else %}❌ Falharam{% endif %} | {% if test_results.exit_code != 0 %}Verificar falhas{% else %}Todos os testes passaram{% endif %} |
+          | **Type-check** | {% if final_typecheck.exit_code == 0 %}✅ OK{% else %}❌ Erros{% endif %} | {% if final_typecheck.exit_code != 0 %}Correção manual necessária{% endif %} |
+          | **Lint** | {% if lint_results.exit_code == 0 %}✅ OK{% else %}⚠️ Warnings{% endif %} | {% if lint_results.exit_code != 0 %}Revisar warnings{% endif %} |
+          | **App** | {% if manual_verification == 'done' %}✅ Funcionando{% else %}❓ Não verificado{% endif %} | {% if manual_verification == 'done' %}Verificação manual concluída{% else %}Verificação necessária{% endif %} |
+          
+          ## ⚠️ Ações Necessárias
+          
+          {% if test_results.exit_code != 0 %}
+          - **Corrigir testes falhando**: Analisar {{detailed_test_results}}
+          {% endif %}
+          
+          {% if final_typecheck.exit_code != 0 %}
+          - **Corrigir erros TypeScript**: Verificar {{final_typecheck.stderr}}
+          {% endif %}
+          
+          {% if lint_results.exit_code != 0 %}
+          - **Revisar lint warnings**: Verificar {{lint_results.stderr}}
+          {% endif %}
+          
+          {% if manual_verification != 'done' %}
+          - **Verificação manual**: Testar a feature no navegador
+          {% endif %}
+          
+          {% if test_results.exit_code == 0 and final_typecheck.exit_code == 0 and lint_results.exit_code == 0 %}
+          - **Nenhuma** - Tudo está pronto para merge! 🎉
+          {% endif %}
+          
+          ## 📊 Resumo Técnico
+          
+          - **Arquivos modificados**: {{modified_files | split | length}}
+          - **Refatorações aplicadas**: {% if refactor_approval == 'yes' %}Sim{% else %}Não{% endif %}
+          - **Servidor de dev**: {% if manual_verification == 'done' %}Verificado{% else %}Não verificado{% endif %}
+          - **Status geral**: {% if test_results.exit_code == 0 and final_typecheck.exit_code == 0 %}✅ Pronto{% else %}❌ Requer atenção{% endif %}
+        output: "final_report"
+    
+  - name: "display-final-report"
+    description: "Display the comprehensive final report"
+    actions:
+      - type: "echo"
+        message: "{{final_report}}"
+      - type: "write_file"
+        path: ".windsurf/review-report-{{timestamp}}.md"
+        content: "{{final_report}}"
+        output: "report_file"
+
+on_completion:
+  message: "🎯 Review and Test workflow completed successfully!"
+  artifacts:
+    - "Review report: {{report_file.path}}"
+    - "Test results: {{test_results.stdout | default: 'No output'}}"
+
+on_error:
+  message: "❌ Workflow encountered an error. Check logs for details."
+  cleanup:
+    - type: "bash"
+      command: "pkill -f 'nest start' || true"

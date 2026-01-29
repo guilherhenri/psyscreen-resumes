@@ -1,0 +1,449 @@
+name: Manage AI Rules (CLAUDE.md)
+description: Gerencia arquivos CLAUDE.md (regras para agentes de IA) no projeto com 3 modos: full-scan, feature-driven, folder-focused
+version: 1.0.0
+
+parameters:
+  mode:
+    type: string
+    enum: [full-scan, feature-driven, folder-focused]
+    description: Modo de operação do workflow
+    required: true
+  
+  plan:
+    type: string
+    description: Path do plano da feature (modo feature-driven)
+    required: false
+  
+  folder:
+    type: string
+    description: Path da pasta para análise (modo folder-focused)
+    required: false
+
+steps:
+  # Validação de parâmetros
+  - name: validate-parameters
+    description: Valida parâmetros de entrada
+    action: shell
+    command: |
+      if [ "{{mode}}" = "feature-driven" ] && [ -z "{{plan}}" ]; then
+        echo "❌ Modo feature-driven requer --plan"
+        exit 1
+      fi
+      
+      if [ "{{mode}}" = "folder-focused" ] && [ -z "{{folder}}" ]; then
+        echo "❌ Modo folder-focused requer --folder"
+        exit 1
+      fi
+      
+      echo "✅ Parâmetros validados"
+
+  # MODO 1: FULL-SCAN
+  - name: full-scan-analysis
+    description: Análise completa do projeto
+    if: "{{mode}} = 'full-scan'"
+    action: shell
+    command: |
+      echo "🔍 Iniciando FULL-SCAN do projeto..."
+      
+      # Descobrir stack tecnológico
+      echo "📋 Analisando stack tecnológico..."
+      
+      if [ -f "package.json" ]; then
+        echo "📦 package.json encontrado:"
+        cat package.json | jq '.dependencies + .devDependencies' | head -20
+      fi
+      
+      if [ -f "tsconfig.json" ]; then
+        echo "⚙️ TypeScript configurado"
+      fi
+      
+      # Mapear estrutura
+      echo "🗂️ Mapeando estrutura do projeto..."
+      find . -type d -name "src" -o -name "components" -o -name "services" -o -name "lib" -o -name "utils" | grep -v node_modules | head -10
+      
+      # Detectar padrões
+      echo "🔍 Detectando padrões de código..."
+      find . -name "*.ts" -o -name "*.tsx" -o -name "*.js" -o -name "*.jsx" | grep -v node_modules | head -5 | xargs head -20
+
+  - name: create-root-claude-md
+    description: Criar CLAUDE.md principal (raiz)
+    if: "{{mode}} = 'full-scan'"
+    action: shell
+    command: |
+      echo "📝 Criando CLAUDE.md principal..."
+      
+      # Extrair informações do projeto
+      PROJECT_NAME=$(basename "$(pwd)")
+      DATE=$(date +%Y-%m-%d)
+      
+      # Detectar framework
+      FRAMEWORK="Desconhecido"
+      if grep -q "next" package.json 2>/dev/null; then
+        FRAMEWORK="Next.js"
+      elif grep -q "react" package.json 2>/dev/null; then
+        FRAMEWORK="React"
+      elif grep -q "vue" package.json 2>/dev/null; then
+        FRAMEWORK="Vue"
+      elif grep -q "nest" package.json 2>/dev/null; then
+        FRAMEWORK="NestJS"
+      fi
+      
+      # Detectar linguagem
+      LANGUAGE="JavaScript"
+      if [ -f "tsconfig.json" ]; then
+        LANGUAGE="TypeScript"
+      fi
+      
+      cat > CLAUDE.md << 'EOF'
+      # Regras do Projeto - {{PROJECT_NAME}}
+
+      > Última atualização: {{DATE}} | Modo: full-scan
+
+      ## 1. Stack e Tecnologias
+
+      - Framework: {{FRAMEWORK}}
+      - Linguagem: {{LANGUAGE}}
+      - Database: [Detectar de package.json ou configurações]
+      - Testes: [Detectar de package.json]
+      - [outras libs principais]
+
+      ## 2. Arquitetura do Projeto
+
+      - Estrutura de pastas: [Mapear estrutura principal]
+      - Padrão arquitetural: [Clean Architecture / DDD / MVC / Feature-based]
+      - Camadas identificadas: [presentation, domain, infrastructure, etc]
+
+      ## 3. Princípios de Código (Top Priority - AI lê primeiro)
+
+      - [3-5 princípios fundamentais detectados no código]
+      - NUNCA: [anti-patterns encontrados que devem ser evitados]
+      - SEMPRE: [patterns que devem ser seguidos]
+
+      ## 4. Convenções de Nomenclatura
+
+      - Variáveis/Funções: [camelCase / snake_case]
+      - Componentes/Classes: [PascalCase]
+      - Arquivos: [kebab-case.tsx / PascalCase.tsx]
+      - Constantes: [SCREAMING_SNAKE_CASE]
+
+      ## 5. Imports e Estrutura de Arquivos
+
+      - Ordem de imports: [padrão detectado]
+      - Uso de alias: [sim/não, quais]
+      - Barrel exports: [sim/não]
+
+      ## 6. Gerenciamento de Estado
+
+      - [Context API / Redux / Zustand / etc]
+      - Patterns identificados: [descrever]
+
+      ## 7. Tratamento de Erros
+
+      - Pattern usado: [try-catch / Result type / Error boundaries]
+
+      ## 8. Testes
+
+      - Estratégia: [AAA / Given-When-Then]
+      - Coverage mínimo: [detectar de config ou sugerir 80%]
+      - Naming: [padrão detectado em arquivos de teste]
+
+      ## 9. Performance e Otimização
+
+      - [React.memo / useMemo patterns / lazy loading / etc]
+
+      ## 10. Segurança
+
+      - [validação de inputs, sanitização, autenticação, etc]
+
+      ## 11. Subdiretórios com Regras Específicas
+
+      [listar pastas que terão CLAUDE.md próprio]
+
+      ## 12. Quando Pedir Ajuda
+
+      - Se requisito ambíguo → listar perguntas e pausar
+      - Para refatorações grandes → criar plano primeiro
+      - Se detectar conflito com regras → alertar
+      EOF
+      
+      echo "✅ CLAUDE.md principal criado em /CLAUDE.md"
+
+  - name: identify-subdirectories
+    description: Identificar subdiretórios relevantes para CLAUDE.md
+    if: "{{mode}} = 'full-scan'"
+    action: shell
+    command: |
+      echo "📁 Identificando subdiretórios relevantes..."
+      
+      # Encontrar pastas com > 5 arquivos de código
+      find . -type d \( -name "src" -o -name "components" -o -name "services" -o -name "domain" -o -name "features" -o -name "lib" -o -name "utils" -o -name "tests" -o -name "__tests__" \) | while read dir; do
+        if [ "$dir" != "." ] && [ "$(find "$dir" -maxdepth 1 -name "*.ts" -o -name "*.tsx" -o -name "*.js" -o -name "*.jsx" 2>/dev/null | wc -l)" -gt 5 ]; then
+          echo "📂 $dir ($(find "$dir" -maxdepth 1 -name "*.ts" -o -name "*.tsx" -o -name "*.js" -o -name "*.jsx" 2>/dev/null | wc -l) arquivos)"
+        fi
+      done
+
+  # MODO 2: FEATURE-DRIVEN
+  - name: feature-analysis
+    description: Análise da feature implementada
+    if: "{{mode}} = 'feature-driven'"
+    action: shell
+    command: |
+      echo "🔍 Analisando feature: {{plan}}"
+      
+      # Ler o plano
+      if [ -f "{{plan}}" ]; then
+        echo "📋 Plano encontrado:"
+        head -20 "{{plan}}"
+      else
+        echo "❌ Plano não encontrado: {{plan}}"
+        exit 1
+      fi
+      
+      # Listar arquivos modificados (requer git)
+      if git rev-parse --git-dir > /dev/null 2>&1; then
+        echo "📝 Arquivos modificados:"
+        git diff --name-status origin/main...HEAD 2>/dev/null || git diff --name-status HEAD~1 2>/dev/null || echo "Não foi possível detectar mudanças"
+      fi
+
+  - name: identify-affected-claude-mds
+    description: Identificar CLAUDE.md afetados pela feature
+    if: "{{mode}} = 'feature-driven'"
+    action: shell
+    command: |
+      echo "🎯 Identificando CLAUDE.md afetados..."
+      
+      # Para cada arquivo modificado, determinar CLAUDE.md relevantes
+      if git rev-parse --git-dir > /dev/null 2>&1; then
+        git diff --name-only origin/main...HEAD 2>/dev/null | while read file; do
+          if [[ "$file" == *.ts ]] || [[ "$file" == *.tsx ]] || [[ "$file" == *.js ]] || [[ "$file" == *.jsx ]]; then
+            dir=$(dirname "$file")
+            echo "📄 $file → 📂 $dir"
+            
+            # Verificar CLAUDE.md no diretório
+            if [ -f "$dir/CLAUDE.md" ]; then
+              echo "  ✅ $dir/CLAUDE.md (existente)"
+            else
+              echo "  ➕ $dir/CLAUDE.md (a criar)"
+            fi
+            
+            # Verificar CLAUDE.md pai
+            parent_dir=$(dirname "$dir")
+            if [ "$parent_dir" != "." ] && [ -f "$parent_dir/CLAUDE.md" ]; then
+              echo "  ⬆️ $parent_dir/CLAUDE.md (pai)"
+            fi
+          fi
+        done
+      fi
+
+  # MODO 3: FOLDER-FOCUSED
+  - name: folder-analysis
+    description: Análise profunda da pasta específica
+    if: "{{mode}} = 'folder-focused'"
+    action: shell
+    command: |
+      echo "📁 Analisando pasta: {{folder}}"
+      
+      if [ ! -d "{{folder}}" ]; then
+        echo "❌ Pasta não encontrada: {{folder}}"
+        exit 1
+      fi
+      
+      echo "📊 Estatísticas da pasta:"
+      echo "Total de arquivos: $(find "{{folder}}" -type f | wc -l)"
+      echo "Arquivos TS/TSX: $(find "{{folder}}" -name "*.ts" -o -name "*.tsx" | wc -l)"
+      echo "Arquivos JS/JSX: $(find "{{folder}}" -name "*.js" -o -name "*.jsx" | wc -l)"
+      echo "Arquivos de teste: $(find "{{folder}}" -name "*.test.*" -o -name "*.spec.*" | wc -l)"
+      
+      echo "📋 Estrutura:"
+      tree "{{folder}}" -L 3 2>/dev/null || find "{{folder}}" -type d | head -10
+
+  - name: create-folder-claude-md
+    description: Criar/atualizar CLAUDE.md da pasta
+    if: "{{mode}} = 'folder-focused'"
+    action: shell
+    command: |
+      echo "📝 Criando CLAUDE.md para pasta: {{folder}}"
+      
+      FOLDER_NAME=$(basename "{{folder}}")
+      DATE=$(date +%Y-%m-%d)
+      PARENT_DIR=$(dirname "{{folder}}")
+      
+      # Verificar se existe CLAUDE.md pai
+      PARENT_CLAUDE=""
+      if [ -f "$PARENT_DIR/CLAUDE.md" ]; then
+        PARENT_CLAUDE="../CLAUDE.md"
+      elif [ -f "CLAUDE.md" ]; then
+        PARENT_CLAUDE="../CLAUDE.md"
+      fi
+      
+      cat > "{{folder}}/CLAUDE.md" << EOF
+      # Regras - $FOLDER_NAME
+
+      > Herda de: $PARENT_CLAUDE
+      > Última atualização: $DATE | Modo: folder-focused
+
+      ## Visão Geral
+
+      [Propósito e responsabilidades desta pasta]
+
+      ## Estrutura Interna
+
+      \`\`\`
+      $FOLDER_NAME/
+      ├── [mapear estrutura real]
+      └── [outros subdiretórios]
+      \`\`\`
+
+      ## Padrões Específicos
+
+      ### Organização de Arquivos
+      [convenções de onde colocar o quê]
+
+      ### Naming Conventions
+      [específico desta pasta, se diferir do geral]
+
+      ### Imports/Exports
+      [como importar daqui, como exportar daqui]
+
+      ### Exemplos Representativos
+      \`\`\`[linguagem]
+      // Exemplo 1: [tipo de arquivo comum]
+      [extrair código real da pasta]
+
+      // Exemplo 2: [outro tipo]
+      [extrair código real da pasta]
+      \`\`\`
+
+      ### Testes
+
+      [padrão de teste específico, se houver]
+
+      ### Dependências
+      - Internas: [lista pastas/módulos que esta pasta usa]
+      - Externas: [libs específicas usadas aqui]
+
+      ### NUNCA nesta pasta
+
+      [anti-patterns específicos]
+      EOF
+      
+      echo "✅ CLAUDE.md criado em {{folder}}/CLAUDE.md"
+
+  # Validação e Preview
+  - name: show-preview
+    description: Mostrar preview das mudanças
+    action: shell
+    command: |
+      echo "👀 Preview das mudanças:"
+      echo ""
+      
+      # Listar arquivos que serão criados/atualizados
+      if [ -f "CLAUDE.md" ]; then
+        echo "📄 CLAUDE.md principal ($(wc -l < CLAUDE.md) linhas):"
+        head -30 CLAUDE.md
+        echo "..."
+      fi
+      
+      # Listar CLAUDE.md de subdiretórios
+      find . -name "CLAUDE.md" -not -path "./CLAUDE.md" | while read claude; do
+        echo ""
+        echo "📂 $claude ($(wc -l < "$claude") linhas):"
+        head -20 "$claude"
+        echo "..."
+      done
+
+  - name: await-approval
+    description: Aguardar aprovação do usuário
+    action: prompt
+    message: |
+      📋 Workflow manage-ai-rules concluído!
+      
+      Modo: {{mode}}
+      Arquivos CLAUDE.md identificados/criados:
+      
+      [Listar arquivos aqui]
+      
+      Deseja aplicar as mudanças?
+      
+      Opções:
+      - [apply] - Aplicar todas as mudanças
+      - [edit] - Editar antes de aplicar
+      - [skip] - Pular esta etapa
+      - [cancel] - Cancelar workflow
+
+  # Relatório final
+  - name: generate-report
+    description: Gerar relatório final
+    action: shell
+    command: |
+      echo "📊 Relatório Final - manage-ai-rules"
+      echo "=================================="
+      echo ""
+      echo "Modo: {{mode}}"
+      echo "Data: $(date)"
+      echo ""
+      
+      case "{{mode}}" in
+        "full-scan")
+          echo "📄 CLAUDE.md - Análise Completa"
+          echo ""
+          echo "Arquivos criados:"
+          find . -name "CLAUDE.md" | while read file; do
+            lines=$(wc -l < "$file")
+            echo "- $file ($lines linhas)"
+          done
+          echo ""
+          echo "📊 Análise:"
+          echo "- Stack detectado: [lista]"
+          echo "- Padrões principais: [top 5]"
+          echo "- Convenções: [resumo]"
+          ;;
+        "feature-driven")
+          echo "📝 CLAUDE.md - Atualização por Feature"
+          echo ""
+          echo "Feature: {{plan}}"
+          echo "Arquivos da feature: [X criados, Y modificados]"
+          echo ""
+          echo "Atualizações realizadas:"
+          echo "- [listar atualizações]"
+          ;;
+        "folder-focused")
+          echo "📁 CLAUDE.md - Análise de Pasta"
+          echo ""
+          echo "Pasta analisada: {{folder}}"
+          echo "Arquivos: [X encontrados]"
+          echo ""
+          echo "✅ Ação realizada:"
+          echo "[CRIADO/ATUALIZADO] {{folder}}/CLAUDE.md"
+          ;;
+      esac
+      
+      echo ""
+      echo "⚠ Ações sugeridas:"
+      echo "- Revisar seções críticas"
+      echo "- Testar com agentes de IA"
+      echo "- Manter atualizado com novas features"
+
+  # Sugestão de commit
+  - name: suggest-commit
+    description: Sugerir mensagem de commit
+    action: shell
+    command: |
+      echo "💡 Sugestão de commit:"
+      echo ""
+      
+      case "{{mode}}" in
+        "full-scan")
+          echo 'git add . && git commit -m "docs(ai): create CLAUDE.md rules for AI agents (full-scan)"'
+          ;;
+        "feature-driven")
+          FEATURE_NAME=$(basename "{{plan}}" | sed 's/-plan.md//')
+          echo "git add . && git commit -m \"docs(ai): update CLAUDE.md for feature: $FEATURE_NAME\""
+          ;;
+        "folder-focused")
+          FOLDER_NAME=$(basename "{{folder}}")
+          echo "git add . && git commit -m \"docs(ai): create/update CLAUDE.md for $FOLDER_NAME module\""
+          ;;
+      esac
+      echo ""
+      echo "⚠️ Não executei o commit automaticamente. Revise as mudanças primeiro."

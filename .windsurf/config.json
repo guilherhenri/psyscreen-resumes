@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "workflows": {
+    "directory": ".windsurf/workflows",
+    "auto_discovery": true
+  },
+  "templates": {
+    "directory": ".windsurf/templates"
+  },
+  "state": {
+    "directory": ".windsurf",
+    "file": "execution-state.json"
+  },
+  "logging": {
+    "level": "info",
+    "file": ".windsurf/execution.log"
+  },
+  "project": {
+    "type": "nestjs",
+    "language": "typescript",
+    "architecture": "ddd",
+    "package_manager": "pnpm",
+    "test_framework": "jest"
+  },
+  "quality_gates": {
+    "lint": true,
+    "typecheck": true,
+    "build": true,
+    "unit_tests": true,
+    "integration_tests": true,
+    "coverage_threshold": 80
+  },
+  "git": {
+    "conventional_commits": true,
+    "branch_pattern": "feature/{feature_name}",
+    "auto_checkpoint": true
+  },
+  "human_control": {
+    "require_approval": true,
+    "show_diffs": true,
+    "pause_on_changes": true,
+    "confirm_commits": true
+  }
+}
