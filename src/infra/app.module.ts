@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config'
 
 import { envSchema } from './env/env'
 import { HandlersModule } from './handlers/handlers.module'
+import { HealthModule } from './health/health.module'
 
 @Module({
   imports: [
@@ -11,6 +12,7 @@ import { HandlersModule } from './handlers/handlers.module'
       isGlobal: true,
     }),
     HandlersModule,
+    HealthModule,
   ],
 })
 export class AppModule {}
