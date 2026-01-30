@@ -62,7 +62,18 @@ export class FakeUploader implements Uploader {
     }
   }
 
-  async confirmUpload(fileId: string): Promise<void> {
+  async confirmUpload(filePath: string): Promise<void> {
+    const pathParts = filePath.split('/')
+    const fileName = pathParts[pathParts.length - 1]
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+    const match = fileName.match(uuidPattern)
+
+    if (!match) {
+      throw new Error('Invalid file path format')
+    }
+
+    const fileId = match[0]
     const presignedUpload = this.presignedUploads.find(
       (upload) => upload.fileId === fileId
     )
@@ -74,7 +85,18 @@ export class FakeUploader implements Uploader {
     presignedUpload.confirmed = true
   }
 
-  async getPublicUrl(fileId: string): Promise<string> {
+  async getPublicUrl(filePath: string): Promise<string> {
+    const pathParts = filePath.split('/')
+    const fileName = pathParts[pathParts.length - 1]
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+    const match = fileName.match(uuidPattern)
+
+    if (!match) {
+      throw new Error('Invalid file path format')
+    }
+
+    const fileId = match[0]
     const presignedUpload = this.presignedUploads.find(
       (upload) => upload.fileId === fileId
     )
@@ -83,6 +105,6 @@ export class FakeUploader implements Uploader {
       throw new Error('Upload not found')
     }
 
-    return `https://fake-storage.example.com/public/${fileId}`
+    return `https://fake-storage.example.com/public/${filePath}`
   }
 }

@@ -5,9 +5,7 @@ import { InvalidDocumentTypeError } from '@/domain/application/use-cases/errors/
 import { ExtractDocumentText } from '@/domain/application/use-cases/extract-document-text'
 
 interface DocumentUploadedEvent {
-  fileId: string
-  originalName: string
-  mimeType: string
+  filePath: string
 }
 
 type ExtractDocumentTextResponse = {
@@ -22,7 +20,7 @@ type ExtractDocumentTextErrorResponse = {
   }
 }
 
-type DocumentUploadedEventHandlerResponse =
+export type DocumentUploadedEventHandlerResponse =
   | ExtractDocumentTextResponse
   | ExtractDocumentTextErrorResponse
 
@@ -34,12 +32,10 @@ export class DocumentUploadedEventHandler {
   async handle(
     @Payload() event: DocumentUploadedEvent
   ): Promise<DocumentUploadedEventHandlerResponse> {
-    const { fileId, originalName, mimeType } = event
+    const { filePath } = event
 
     const result = await this.extractDocumentText.execute({
-      fileId,
-      originalName,
-      mimeType,
+      filePath,
     })
 
     if (result.isLeft()) {

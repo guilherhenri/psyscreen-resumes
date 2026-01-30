@@ -6,7 +6,7 @@ import {
 
 import { KAFKA_TEST_CONFIG } from './kafka.config'
 
-export const getAuthClientConfig = (brokers: Array<string>) => {
+export const getDocumentsClientConfig = (brokers: Array<string>) => {
   const kafkaClient: KafkaOptions & {
     name: string | symbol
   } = {

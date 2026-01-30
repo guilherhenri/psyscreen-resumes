@@ -26,6 +26,6 @@ export abstract class Uploader {
   abstract generatePresignedUrl(
     params: PresignedUrlParams
   ): Promise<PresignedUrlResponse>
-  abstract confirmUpload(fileId: string): Promise<void>
-  abstract getPublicUrl(fileId: string): Promise<string>
+  abstract confirmUpload(filePath: string): Promise<void>
+  abstract getPublicUrl(filePath: string): Promise<string>
 }

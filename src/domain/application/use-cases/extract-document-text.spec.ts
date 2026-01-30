@@ -37,9 +37,7 @@ describe('Extract Document Text Use-case', () => {
     })
 
     const response = await sut.execute({
-      fileId: fakeUploader.presignedUploads[0]!.fileId,
-      originalName: 'document-1.pdf',
-      mimeType: 'application/pdf',
+      filePath: `user-123/${fakeUploader.presignedUploads[0]!.fileId}-document-1.pdf`,
     })
 
     expect(response.isRight()).toBeTruthy()
@@ -64,9 +62,7 @@ describe('Extract Document Text Use-case', () => {
 
   it('should not be able to extract text from document with invalid file type', async () => {
     const response = await sut.execute({
-      fileId: 'file-123',
-      originalName: 'document.png',
-      mimeType: 'image/png',
+      filePath: 'user-123/file-123-document-2.pdf',
     })
 
     expect(response.isLeft()).toBeTruthy()

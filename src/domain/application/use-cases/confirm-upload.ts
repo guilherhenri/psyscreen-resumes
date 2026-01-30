@@ -6,7 +6,7 @@ import { Uploader } from '../storage/uploader'
 import { UploadNotFoundError } from './errors/upload-not-found'
 
 interface ConfirmUploadRequest {
-  fileId: string
+  filePath: string
 }
 
 type ConfirmUploadResponse = Either<UploadNotFoundError, null>
@@ -16,18 +16,13 @@ export class ConfirmUpload {
   constructor(private readonly uploader: Uploader) {}
 
   async execute({
-    fileId,
+    filePath,
   }: ConfirmUploadRequest): Promise<ConfirmUploadResponse> {
     try {
-      await this.uploader.confirmUpload(fileId)
-
+      await this.uploader.confirmUpload(filePath)
       return right(null)
     } catch (error) {
-      if (error instanceof Error && error.message === 'Upload not found') {
-        return left(new UploadNotFoundError(fileId))
-      }
-
-      throw error
+      return left(new UploadNotFoundError((error as Error).message))
     }
   }
 }

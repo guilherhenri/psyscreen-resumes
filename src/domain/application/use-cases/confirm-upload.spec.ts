@@ -27,7 +27,7 @@ describe('Confirm Upload Use-case', () => {
     })
 
     const response = await sut.execute({
-      fileId: fakeUploader.presignedUploads[0]!.fileId,
+      filePath: `user-123/${fakeUploader.presignedUploads[0]!.fileId}-document.pdf`,
     })
 
     expect(response.isRight()).toBeTruthy()
@@ -36,7 +36,7 @@ describe('Confirm Upload Use-case', () => {
 
   it('should not be able to confirm upload that does not exist', async () => {
     const response = await sut.execute({
-      fileId: 'non-existent-file-id',
+      filePath: 'user-123/non-existent-file-id-document.pdf',
     })
 
     expect(response.isLeft()).toBeTruthy()
@@ -58,11 +58,11 @@ describe('Confirm Upload Use-case', () => {
     })
 
     const response1 = await sut.execute({
-      fileId: fakeUploader.presignedUploads[0]!.fileId,
+      filePath: `user-123/${fakeUploader.presignedUploads[0]!.fileId}-document1.pdf`,
     })
 
     const response2 = await sut.execute({
-      fileId: fakeUploader.presignedUploads[1]!.fileId,
+      filePath: `user-123/${fakeUploader.presignedUploads[1]!.fileId}-document2.docx`,
     })
 
     expect(response1.isRight()).toBeTruthy()

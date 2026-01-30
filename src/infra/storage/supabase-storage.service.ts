@@ -10,6 +10,8 @@ import {
 
 import { EnvService } from '../env/env.service'
 
+export const EXPIRES_IN_TWO_HOURS = 2 * 60 * 60
+
 @Injectable()
 export class SupabaseStorageService extends Uploader {
   private readonly supabase: SupabaseClient
@@ -63,7 +65,7 @@ export class SupabaseStorageService extends Uploader {
 
     const { data, error } = await this.supabase.storage
       .from(this.bucketName)
-      .createSignedUrl(filePath, 15 * 60)
+      .createSignedUploadUrl(filePath)
 
     if (error) {
       throw new Error(`Failed to generate presigned URL: ${error.message}`)
@@ -72,7 +74,7 @@ export class SupabaseStorageService extends Uploader {
     return {
       fileId,
       uploadUrl: data.signedUrl,
-      expiresIn: 15 * 60,
+      expiresIn: EXPIRES_IN_TWO_HOURS,
       method: 'PUT',
       headers: {
         'Content-Type': fileType,
@@ -80,42 +82,31 @@ export class SupabaseStorageService extends Uploader {
     }
   }
 
-  async confirmUpload(fileId: string): Promise<void> {
-    const { data: files, error } = await this.supabase.storage
+  async confirmUpload(filePath: string): Promise<void> {
+    const { data, error } = await this.supabase.storage
       .from(this.bucketName)
-      .list('', {
-        search: fileId,
-      })
+      .exists(filePath)
 
-    if (error) {
-      throw new Error(`Failed to confirm upload: ${error.message}`)
-    }
-
-    if (!files || files.length === 0) {
+    if (error || !data) {
       throw new Error('File not found in storage')
     }
   }
 
-  async getPublicUrl(fileId: string): Promise<string> {
-    const { data: files, error } = await this.supabase.storage
-      .from(this.bucketName)
-      .list('', {
-        search: fileId,
-      })
-
-    if (error) {
-      throw new Error(`Failed to find file: ${error.message}`)
-    }
-
-    if (!files || files.length === 0) {
-      throw new Error('File not found in storage')
-    }
-
-    const filePath = files[0].name
-    const { data: publicUrlData } = this.supabase.storage
+  async getPublicUrl(filePath: string): Promise<string> {
+    const { data } = this.supabase.storage
       .from(this.bucketName)
       .getPublicUrl(filePath)
 
-    return publicUrlData.publicUrl
+    return data.publicUrl
+  }
+
+  async deleteFiles(filePaths: string[]): Promise<void> {
+    const { error } = await this.supabase.storage
+      .from(this.bucketName)
+      .remove(filePaths)
+
+    if (error) {
+      throw new Error(`Failed to delete files: ${error.message}`)
+    }
   }
 }

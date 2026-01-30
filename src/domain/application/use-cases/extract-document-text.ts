@@ -9,9 +9,7 @@ import { Uploader } from '../storage/uploader'
 import { InvalidDocumentTypeError } from './errors/invalid-document-type'
 
 interface ExtractDocumentTextRequest {
-  fileId: string
-  originalName: string
-  mimeType: string
+  filePath: string
 }
 
 type ExtractDocumentTextResponse = Either<
@@ -30,10 +28,26 @@ export class ExtractDocumentText {
   ) {}
 
   async execute({
-    fileId,
-    originalName,
-    mimeType,
+    filePath,
   }: ExtractDocumentTextRequest): Promise<ExtractDocumentTextResponse> {
+    const pathParts = filePath.split('/')
+    const fileName = pathParts[pathParts.length - 1]
+
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+    const match = fileName.match(uuidPattern)
+
+    if (!match) {
+      return left(new InvalidDocumentTypeError(filePath))
+    }
+
+    const fileId = match[0]
+    const originalName = fileName.substring(fileId.length + 1)
+
+    const mimeType = originalName.endsWith('.pdf')
+      ? 'application/pdf'
+      : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
     if (
       !/^(application\/pdf)$|^application\/(msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/.test(
         mimeType
@@ -42,7 +56,7 @@ export class ExtractDocumentText {
       return left(new InvalidDocumentTypeError(mimeType))
     }
 
-    const publicUrl = await this.uploader.getPublicUrl(fileId)
+    const publicUrl = await this.uploader.getPublicUrl(filePath)
 
     const extractedText = await this.textExtractor.extractFromUrl(
       publicUrl,
@@ -51,12 +65,14 @@ export class ExtractDocumentText {
 
     const document = Document.create({
       originalName,
-      url: publicUrl,
+      url: filePath,
       extractedText,
     })
 
     await this.documentsRepository.create(document)
 
-    return right({ document })
+    return right({
+      document,
+    })
   }
 }
