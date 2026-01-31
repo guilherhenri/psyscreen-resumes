@@ -1,5 +1,7 @@
 # Infraestrutura - Padrões e Convenções
 
+> Última atualização: 2026-01-31 | Modo: feature-driven (Production Readiness)
+
 ## 📁 Estrutura de Módulos
 
 ### 🏗️ Padrão de Inversão de Dependência
@@ -60,6 +62,9 @@ src/infra/
 ├── extraction/       # Implementações concretas de extração
 ├── handlers/         # Kafka handlers e consumers
 ├── storage/          # Implementações de storage
+├── logging/          # Structured logging e tracing
+├── retry/            # Retry policies e circuit breaker
+├── monitoring/       # Metrics e health checks
 └── http/             # Controllers HTTP (se necessário)
 ```
 
@@ -85,6 +90,27 @@ src/infra/
 - Implementação: `TypeOrmDocumentsRepository`
 - Módulo: `DatabaseModule`
 - Dependência: `EnvModule`
+
+#### **Logging Modules**
+
+- Serviço: `AppLoggerService`
+- Módulo: `LoggingModule`
+- Dependência: Nenhuma (singleton global)
+- Padrão: Structured JSON com tracing
+
+#### **Retry Modules**
+
+- Serviço: `RetryService`
+- Módulo: `RetryModule`
+- Dependência: Nenhuma (singleton global)
+- Padrão: Exponential backoff com jitter
+
+#### **Monitoring Modules**
+
+- Serviço: `HealthCheckService`, `MetricsService`
+- Módulo: `MonitoringModule`
+- Dependência: Módulos que quer monitorar
+- Padrão: Health checks + metrics export
 
 ### 🔧 Configuração de Serviços
 
@@ -119,6 +145,9 @@ export class SupabaseStorageService extends Uploader {
 - [ ] Import de dependências necessárias
 - [ ] Uso do `EnvService` para variáveis de ambiente
 - [ ] Testes com implementações fake
+- [ ] **Logging**: Usar AppLogger com tracing context
+- [ ] **Retry**: Envolver operações externas com RetryService
+- [ ] **Health Check**: Implementar check para componentes críticos
 
 ### 🚫 **NÃO FAZER**
 
@@ -127,6 +156,8 @@ export class SupabaseStorageService extends Uploader {
 - ❌ Usar `ConfigService` diretamente
 - ❌ Esquecer de adicionar variáveis ao `.env.example`
 - ❌ Criar módulos sem interface abstrata
+- ❌ Esquecer logging em operações críticas
+- ❌ Ignorar retry policies para operações externas
 
 ### ✅ **FAZER SEMPRE**
 
@@ -135,6 +166,9 @@ export class SupabaseStorageService extends Uploader {
 - ✅ Documentar novas variáveis no `.env.example`
 - ✅ Exportar apenas interfaces
 - ✅ Manter implementações desacopladas
+- ✅ Adicionar structured logging em todas as operações
+- ✅ Implementar retry para operações externas (Kafka, Supabase)
+- ✅ Criar health checks para componentes críticos
 
 ## 🚀 **Bootstrap e AppModule**
 
@@ -226,5 +260,131 @@ export class GeneratePresignedUrl {
   constructor(
     private readonly uploader: Uploader // Interface abstrata
   ) {}
+}
+```
+
+## 🔄 Production Patterns
+
+### 1. Structured Logging Pattern
+
+```typescript
+@Injectable()
+export class SupabaseStorageService extends Uploader {
+  constructor(
+    private readonly envService: EnvService,
+    private readonly logger: AppLoggerService
+  ) {
+    super()
+  }
+
+  async upload(params: UploadParams): Promise<{ url: string }> {
+    const traceId = this.logger.generateTraceId()
+
+    this.logger.info('Upload started', {
+      operation: 'upload',
+      fileName: params.fileName,
+      fileSize: params.file.length,
+      traceId,
+    })
+
+    try {
+      const result = await this.retryService.execute(
+        () =>
+          this.client.storage
+            .from('documents')
+            .upload(params.fileName, params.file),
+        { maxAttempts: 3, backoffMultiplier: 2 }
+      )
+
+      this.logger.info('Upload completed', {
+        operation: 'upload',
+        fileName: params.fileName,
+        traceId,
+        success: true,
+      })
+
+      return { url: result.data.path }
+    } catch (error) {
+      this.logger.error('Upload failed', {
+        operation: 'upload',
+        fileName: params.fileName,
+        traceId,
+        error: error.message,
+      })
+      throw error
+    }
+  }
+}
+```
+
+### 2. Retry Pattern
+
+```typescript
+@Injectable()
+export class KafkaDocumentHandler {
+  constructor(
+    private readonly retryService: RetryService,
+    private readonly logger: AppLoggerService
+  ) {}
+
+  async handle(event: DocumentUploadedEvent): Promise<void> {
+    await this.retryService.execute(
+      async () => {
+        this.logger.info('Processing document', {
+          documentId: event.documentId,
+          operation: 'kafka-handler',
+        })
+
+        // Lógica de processamento
+        await this.processDocument(event)
+
+        this.logger.info('Document processed successfully', {
+          documentId: event.documentId,
+          operation: 'kafka-handler',
+        })
+      },
+      {
+        maxAttempts: 3,
+        backoffMultiplier: 2,
+        jitter: true,
+        onRetry: (attempt, error) => {
+          this.logger.warn('Retry attempt', {
+            documentId: event.documentId,
+            attempt,
+            error: error.message,
+          })
+        },
+      }
+    )
+  }
+}
+```
+
+### 3. Health Check Pattern
+
+```typescript
+@Injectable()
+export class DatabaseHealthCheck {
+  constructor(private readonly dataSource: DataSource) {}
+
+  @HealthCheck()
+  async checkDatabase(): Promise<HealthIndicatorResult> {
+    try {
+      await this.dataSource.query('SELECT 1')
+      return {
+        database: {
+          status: 'up',
+          info: { connection: 'healthy' },
+        },
+      }
+    } catch (error) {
+      return {
+        database: {
+          status: 'down',
+          info: { error: error.message },
+        },
+      }
+    }
+  }
 }
 ```

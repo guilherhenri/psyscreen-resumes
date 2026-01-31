@@ -1,6 +1,6 @@
 # Regras do Projeto - @psyscreen/documents
 
-> Última atualização: 2026-01-29 | Modo: full-scan
+> Última atualização: 2026-01-31 | Modo: feature-driven (Documents Processing v1.0)
 
 ## 1. Stack e Tecnologias
 
@@ -12,6 +12,9 @@
 - **Package Manager**: pnpm 10.22.0
 - **Validação**: Zod 4.1.13 + class-validator 0.14.3
 - **Extração Texto**: office-text-extractor 4.0.0
+- **Storage**: Supabase com presigned URLs
+- **Logging**: Structured JSON + OpenTelemetry
+- **CI/CD**: GitHub Actions com Docker multi-stage
 
 ## 2. Arquitetura do Projeto
 
@@ -20,7 +23,7 @@
 - **Camadas identificadas**:
   - `src/core/` - Domínio puro (entidades, eventos, either pattern)
   - `src/domain/` - Domínio da aplicação (casos de uso, repositórios)
-  - `src/infra/` - Infraestrutura (database, kafka, extração)
+  - `src/infra/` - Infraestrutura (database, kafka, extração, logging, retry)
   - `test/` - Testes com factories e helpers
 
 ## 3. Princípios de Código (Top Priority - AI lê primeiro)
@@ -31,6 +34,8 @@
 - **Injeção de dependência**: Construtor com readonly properties
 - **Interfaces sempre**: Repositórios e serviços usam interfaces em domain
 - **Imutabilidade**: Props readonly, getters em entidades, sem setters públicos
+- **Production-ready**: Logging estruturado, retry policies, circuit breakers
+- **Observabilidade**: Metrics, tracing e health checks implementados
 
 **NUNCA**:
 
@@ -38,6 +43,7 @@
 - Usar exceptions para fluxo normal, preferir Either pattern
 - Acessar infraestrutura diretamente do domain
 - Criar entidades sem factories em testes
+- Ignorar health checks e observabilidade em produção
 
 **SEMPRE**:
 
@@ -45,6 +51,9 @@
 - Colocar testes unitários no mesmo arquivo com .spec.ts
 - Usar aggregates para entidades com identidade própria
 - Publicar domain events após mudanças de estado
+- Implementar retry policies para operações externas
+- Usar structured logging com tracing context
+- Validar health checks em todos os componentes críticos
 
 ## 4. Convenções de Nomenclatura
 
@@ -54,6 +63,8 @@
 - **Constantes**: SCREAMING_SNAKE_CASE
 - **Entidades**: Singular (Document, não Documents)
 - **Casos de uso**: Verbo + Substantivo (ExtractDocumentText)
+- **Serviços de infra**: Sufixo Service (SupabaseStorageService)
+- **Módulos de produção**: Sufixo Module (LoggingModule, RetryModule)
 
 ## 5. Imports e Estrutura de Arquivos
 
@@ -106,6 +117,9 @@
 - `src/domain/application/` - CLAUDE.md para casos de uso
 - `src/infra/database/` - CLAUDE.md para TypeORM e mapeamento
 - `src/infra/extraction/` - CLAUDE.md para extração de texto
+- `src/infra/logging/` - CLAUDE.md para structured logging e tracing
+- `src/infra/retry/` - CLAUDE.md para retry policies e circuit breaker
+- `src/infra/monitoring/` - CLAUDE.md para metrics e health checks
 - `test/` - CLAUDE.md para padrões de teste
 
 ## 12. Quando Pedir Ajuda
@@ -132,9 +146,50 @@ pnpm migration:run:dev  # Executar migrações
 pnpm test               # Unitários
 pnpm test:integration   # Com Testcontainers
 pnpm test:cov           # Coverage
+
+# Produção
+docker build -t documents-service .  # Build multi-stage
+docker-compose up -d                   # Subir serviço
 ```
 
-## 14. Padrões Específicos do Projeto
+## 14. Production Readiness Patterns
+
+### Retry Policy Pattern
+
+```typescript
+// Para operações externas (Kafka, Supabase, etc)
+const result = await this.retryService.execute(
+  () => this.supabase.upload(file),
+  {
+    maxAttempts: 3,
+    backoffMultiplier: 2,
+    jitter: true,
+  }
+)
+```
+
+### Structured Logging Pattern
+
+```typescript
+// Usar AppLogger com tracing context
+this.logger.info('Document processing started', {
+  documentId: document.id,
+  traceId: context.traceId,
+  operation: 'extract-text',
+})
+```
+
+### Health Check Pattern
+
+```typescript
+// Implementar health check para componentes críticos
+@HealthCheck()
+checkDatabase() {
+  return this.databaseService.ping()
+}
+```
+
+## 15. Padrões Específicos do Projeto
 
 ### Either Pattern Usage
 
