@@ -1,5 +1,12 @@
 # Padrões de Use Cases e Testes
 
+> Herda de: ../../CLAUDE.md  
+> Última atualização: 2026-01-31 | Modo: full-scan
+
+## Visão Geral
+
+Camada de use cases contendo implementações concretas de casos de uso com testes unitários. Esta camada **orquestra o fluxo de negócio** usando Either pattern e injeção de dependência.
+
 ## Estrutura dos Use Cases
 
 Todo use case deve seguir esta estrutura:

@@ -1,4 +1,11 @@
-# Padrões de Domain Events
+# Regras - Domain Events
+
+> Herda de: ../../CLAUDE.md  
+> Última atualização: 2026-01-31 | Modo: full-scan
+
+## Visão Geral
+
+Camada de domain events contendo eventos de domínio específicos do negócio. Esta camada representa **eventos significativos** que ocorrem nas entidades e precisam ser comunicados a outras partes do sistema.
 
 ## Estrutura dos Events
 
