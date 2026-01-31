@@ -13,6 +13,12 @@ const env = envSchema.parse(process.env)
 
 jest.setTimeout(60000)
 
+jest.mock('office-text-extractor', () => ({
+  getTextExtractor: () => ({
+    extractText: jest.fn().mockResolvedValue('Mock extracted text content'),
+  }),
+}))
+
 const dataSource = new DataSource(getDataSourceOptions())
 
 beforeAll(async () => {

@@ -11,12 +11,6 @@ import { firstValueFrom } from 'rxjs'
 import { AppModule } from '@/infra/app.module'
 import { DatabaseModule } from '@/infra/database/database.module'
 
-jest.mock('office-text-extractor', () => ({
-  getTextExtractor: () => ({
-    extractText: jest.fn().mockResolvedValue('Mock extracted text content'),
-  }),
-}))
-
 import type { GenerateSignedUrlCommandHandlerResponse } from './generate-signed-url-command.handler'
 
 interface GenerateSignedUrlCommand {

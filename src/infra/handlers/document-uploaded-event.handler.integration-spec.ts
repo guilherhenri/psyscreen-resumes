@@ -17,12 +17,6 @@ import { TypeOrmService } from '@/infra/database/typeorm.service'
 import { Document } from '../database/entities/document.entity'
 import type { DocumentUploadedEventHandlerResponse } from './document-uploaded-event.handler'
 
-jest.mock('office-text-extractor', () => ({
-  getTextExtractor: () => ({
-    extractText: jest.fn().mockResolvedValue('Mock extracted text content'),
-  }),
-}))
-
 interface DocumentUploadedEvent {
   filePath: string
 }
