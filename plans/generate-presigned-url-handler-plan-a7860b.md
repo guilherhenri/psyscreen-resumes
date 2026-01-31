@@ -52,6 +52,7 @@
   - Não adicionar observabilidade conforme especificado
 
 - **Diagrama textual**:
+
   ```
   Kafka Event → GenerateSignedUrlEventHandler → GeneratePresignedUrl UseCase → Uploader (Supabase)
                       ↓
@@ -68,24 +69,28 @@
 ## 4. Implementação - Fases Incrementais
 
 ### Fase 1: Criar o Handler
+
 - Criar `generate-signed-url-event.handler.ts`
 - Implementar interface do evento (fileName, mimeType, fileSize?, userId)
 - Implementar handler com injeção do GeneratePresignedUrl
 - Adicionar error handling padronizado
 
 ### Fase 2: Configurar Module
+
 - Atualizar `handlers.module.ts`
 - Adicionar novo controller
 - Adicionar GeneratePresignedUrl como provider
 - Importar StorageModule
 
 ### Fase 3: Implementar Testes
+
 - Criar integration test completo
 - Testar sucesso com PDF e Word
 - Testar erro com tipos inválidos
 - Testar edge cases (parâmetros opcionais)
 
 ### Fase 4: Validação Final
+
 - Executar testes unitários e integração
 - Validar type safety e lint
 - Verificar consistência com padrões existentes
@@ -137,15 +142,17 @@
 ## 7. Rollback e Contingência
 
 - **Como reverter mudanças**:
+
   ```bash
   git checkout HEAD~1 -- src/infra/handlers/
   git reset HEAD~1
   ```
 
 - **Checkpoints de git sugeridos**:
+
   ```bash
   git add -A && git commit -m "feat: Add generate signed url handler - phase 1"
-  git add -A && git commit -m "feat: Configure handlers module - phase 2"  
+  git add -A && git commit -m "feat: Configure handlers module - phase 2"
   git add -A && git commit -m "feat: Add integration tests - phase 3"
   git add -A && git commit -m "feat: Complete generate signed url handler implementation"
   ```
@@ -160,19 +167,19 @@
 
 ## 9. Checklist de Implementação
 
-- [ ] Criar `generate-signed-url-event.handler.ts` com interface do evento
-- [ ] Implementar handler com @MessagePattern('documents.command.generate_signed_url')
-- [ ] Adicionar injeção do GeneratePresignedUrl use case
-- [ ] Implementar error handling padronizado com Either pattern
-- [ ] Definir response types (success/error)
-- [ ] Atualizar `handlers.module.ts` com novo controller
-- [ ] Adicionar GeneratePresignedUrl como provider no module
-- [ ] Importar StorageModule no handlers module
-- [ ] Criar integration test completo com TestContainers
-- [ ] Testar fluxo de sucesso (PDF e Word)
-- [ ] Testar fluxo de erro (tipos inválidos)
-- [ ] Testar edge cases (fileSize opcional)
-- [ ] Executar todos os testes e garantir 100% pass
-- [ ] Validar type safety com TypeScript
-- [ ] Executar lint e garantir sem warnings
-- [ ] Verificar consistência com padrões da codebase
+- [x] Criar `generate-signed-url-command.handler.ts` com interface do comando
+- [x] Implementar handler com @MessagePattern('documents.command.generate_signed_url')
+- [x] Adicionar injeção do GeneratePresignedUrl use case
+- [x] Implementar error handling padronizado com Either pattern
+- [x] Definir response types (success/error)
+- [x] Atualizar `handlers.module.ts` com novo controller
+- [x] Adicionar GeneratePresignedUrl como provider no module
+- [x] Importar StorageModule no handlers module
+- [x] Criar integration test completo com TestContainers
+- [x] Testar fluxo de sucesso (PDF e Word)
+- [x] Testar fluxo de erro (tipos inválidos)
+- [x] Testar edge cases (fileSize opcional)
+- [x] Executar todos os testes e garantir 100% pass
+- [x] Validar type safety com TypeScript
+- [x] Executar lint e garantir sem warnings
+- [x] Verificar consistência com padrões da codebase
