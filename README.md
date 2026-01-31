@@ -24,6 +24,7 @@ Follow these instructions to get the project up and running on your local machin
 - **pnpm** (recommended) or npm/yarn
 - **Docker** and **Docker Compose** for running dependencies
 - **Node.js 22+**
+- **PostgreSQL 17+**
 
 ### Installation & Running
 
@@ -52,13 +53,19 @@ DATABASE_HOST=localhost
 DATABASE_USER=documents
 DATABASE_PASSWORD=documents123
 DATABASE_NAME=documents
-DATABASE_PORT=5482
-SUPABASE_URL=your-supabase-url
-SUPABASE_ANON_KEY=your-supabase-anon-key
-SUPABASE_SERVICE_KEY=your-supabase-service-key
-SUPABASE_BUCKET=your-bucket-name
+DATABASE_PORT=5452
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+SUPABASE_BUCKET_NAME=documents
 KAFKAJS_NO_PARTITIONER_WARNING=1
 KAFKA_BROKER=localhost:9092
+
+# Logging Configuration
+LOG_LEVEL=info
+OTEL_ENABLED=false
+OTEL_SERVICE_NAME=documents-service
+OTEL_SERVICE_VERSION=1.0.0
 ```
 
 > **Note:** Get Supabase credentials from your Supabase project dashboard.
@@ -66,7 +73,7 @@ KAFKA_BROKER=localhost:9092
 **3. Start Dependencies (PostgreSQL)**
 
 ```bash
-docker compose -f docker-compose.test.yml up -d
+docker compose -f docker-compose.yml up -d
 ```
 
 **4. Install Dependencies & Run Migrations**
@@ -123,10 +130,11 @@ docker exec -it documents-service pnpm migration:run:prod
 
 The service listens to the following Kafka topics:
 
-| Topic                   | Handler                         | Description                    |
-| ----------------------- | ------------------------------- | ------------------------------ |
-| `document.uploaded`     | `document-uploaded-event.handler` | Process uploaded documents     |
-| `document.text.extracted` | `document-text-extracted-event.handler` | Handle text extraction results |
+| Topic                 | Handler                               | Description                |
+| --------------------- | ------------------------------------- | -------------------------- |
+| `document.uploaded`   | `document-uploaded-event.handler`     | Process uploaded documents |
+| `confirm.upload`      | `confirm-upload-command.handler`      | Confirm document uploads   |
+| `generate.signed.url` | `generate-signed-url-command.handler` | Generate presigned URLs    |
 
 **Consumer Group:** `documents-consumer`
 
@@ -137,10 +145,9 @@ The service listens to the following Kafka topics:
 ```
 1. Client requests presigned URL → Gateway → Documents Service
 2. Client uploads directly to Supabase Storage
-3. Gateway publishes document.uploaded event
+3. Gateway publishes confirm.upload event
 4. Documents Service extracts text using office-text-extractor
 5. Text and metadata stored in PostgreSQL
-6. document.text.extracted event published
 ```
 
 ---
@@ -149,8 +156,10 @@ The service listens to the following Kafka topics:
 
 There are two types of tests:
 
-- **Unit tests** → Domain logic and use cases
-- **Integration tests** → Kafka handlers with real database and Supabase
+- **Unit tests** → Domain logic and use cases (10 tests)
+- **Integration tests** → Kafka handlers with real database and Supabase (24 tests)
+
+**Total Coverage**: 34 tests passing
 
 ### Available test scripts
 
@@ -215,12 +224,17 @@ Specialized library for extracting text from:
 
 ### Database
 
-**TypeORM + PostgreSQL**  
+**TypeORM + PostgreSQL 17**  
 TypeORM provides:
 
 - Type-safe database operations
 - Automatic migrations
 - Repository pattern implementation
+
+**Available Migrations:**
+
+- `1768847768556-create-documents-table.ts` - Initial documents table
+- `1769804611830-add-document-indexes.ts` - Performance indexes
 
 **Migration Strategy**  
 All schema changes are versioned and tracked via TypeORM migrations, ensuring consistent deployments across environments.
@@ -255,11 +269,12 @@ src/
 │   ├── application/   # Use cases and interfaces
 │   └── enterprise/    # Domain entities
 └── infra/             # Framework implementations
-    ├── database/      # TypeORM entities and repositories
+    ├── database/      # TypeORM entities, repositories and migrations
+    ├── env/           # Environment validation with Zod
     ├── extraction/    # Text extraction service
     ├── handlers/      # Kafka message handlers
-    ├── storage/       # Supabase storage implementation
-    └── health/        # Health check endpoints
+    ├── health/        # Health check endpoints
+    └── storage/       # Supabase storage implementation
 ```
 
 ---
@@ -295,10 +310,11 @@ src/
 
 ```json
 {
-  "test": "Run unit tests",
+  "test": "Run unit tests (10 tests)",
   "test:watch": "Run tests in watch mode",
-  "test:integration": "Run integration tests",
+  "test:integration": "Run integration tests (24 tests)",
   "test:cov": "Generate test coverage report",
+  "test:debug": "Run tests with Node.js debugger",
   "check": "Type-check without emitting files",
   "lint": "Fix linting issues automatically",
   "format": "Format code with Prettier"
@@ -326,20 +342,25 @@ pnpm test:integration
 
 ## Environment Variables
 
-| Variable                         | Required | Default        | Description                         |
-| -------------------------------- | -------- | -------------- | ----------------------------------- |
-| `NODE_ENV`                       | Yes      | -              | Application environment             |
-| `DATABASE_HOST`                  | Yes      | -              | PostgreSQL host                     |
-| `DATABASE_USER`                  | Yes      | -              | Database user                       |
-| `DATABASE_PASSWORD`              | Yes      | -              | Database password                   |
-| `DATABASE_NAME`                  | Yes      | -              | Database name                       |
-| `DATABASE_PORT`                  | Yes      | -              | Database port                       |
-| `SUPABASE_URL`                   | Yes      | -              | Supabase project URL                |
-| `SUPABASE_ANON_KEY`              | Yes      | -              | Supabase anonymous key              |
-| `SUPABASE_SERVICE_KEY`           | Yes      | -              | Supabase service key                |
-| `SUPABASE_BUCKET`                | Yes      | -              | Supabase bucket name                |
-| `KAFKA_BROKER`                   | No       | localhost:9092 | Kafka broker address                |
-| `KAFKAJS_NO_PARTITIONER_WARNING` | No       | 1              | Suppress KafkaJS warnings           |
+| Variable                         | Required | Default           | Description                   |
+| -------------------------------- | -------- | ----------------- | ----------------------------- |
+| `NODE_ENV`                       | Yes      | development       | Application environment       |
+| `DATABASE_HOST`                  | Yes      | -                 | PostgreSQL host               |
+| `DATABASE_USER`                  | Yes      | -                 | Database user                 |
+| `DATABASE_PASSWORD`              | Yes      | -                 | Database password             |
+| `DATABASE_NAME`                  | Yes      | -                 | Database name                 |
+| `DATABASE_PORT`                  | Yes      | -                 | Database port                 |
+| `DATABASE_SCHEMA`                | No       | public            | Database schema               |
+| `SUPABASE_URL`                   | Yes      | -                 | Supabase project URL          |
+| `SUPABASE_ANON_KEY`              | Yes      | -                 | Supabase anonymous key        |
+| `SUPABASE_SERVICE_ROLE_KEY`      | Yes      | -                 | Supabase service role key     |
+| `SUPABASE_BUCKET_NAME`           | No       | documents         | Supabase bucket name          |
+| `KAFKA_BROKER`                   | No       | localhost:9092    | Kafka broker address          |
+| `KAFKAJS_NO_PARTITIONER_WARNING` | No       | 1                 | Suppress KafkaJS warnings     |
+| `LOG_LEVEL`                      | No       | info              | Application log level         |
+| `OTEL_ENABLED`                   | No       | false             | Enable OpenTelemetry tracing  |
+| `OTEL_SERVICE_NAME`              | No       | documents-service | OpenTelemetry service name    |
+| `OTEL_SERVICE_VERSION`           | No       | 1.0.0             | OpenTelemetry service version |
 
 ---
 
@@ -368,6 +389,7 @@ The image is built with multi-stage builds for optimized size and security:
 - **Environment Isolation**: Separate test database for integration tests
 
 **Pipeline Triggers:**
+
 - Push to `main` branch → Full CI/CD pipeline
 - Pull requests → Tests only
 
