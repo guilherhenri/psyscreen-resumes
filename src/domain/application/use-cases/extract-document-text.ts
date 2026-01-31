@@ -58,10 +58,7 @@ export class ExtractDocumentText {
 
     const publicUrl = await this.uploader.getPublicUrl(filePath)
 
-    const extractedText = await this.textExtractor.extractFromUrl(
-      publicUrl,
-      mimeType
-    )
+    const extractedText = await this.textExtractor.extractFromUrl(publicUrl)
 
     const document = Document.create({
       originalName,

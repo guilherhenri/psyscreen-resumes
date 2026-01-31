@@ -3,7 +3,7 @@ import { getTextExtractor } from 'office-text-extractor'
 import type { TextExtractor } from '@/domain/application/extraction/text-extractor'
 
 export class OfficeTextExtractor implements TextExtractor {
-  async extract(buffer: Buffer, fileType: string): Promise<string> {
+  async extract(buffer: Buffer): Promise<string> {
     const extractor = getTextExtractor()
 
     return extractor.extractText({
@@ -12,7 +12,7 @@ export class OfficeTextExtractor implements TextExtractor {
     })
   }
 
-  async extractFromUrl(url: string, fileType: string): Promise<string> {
+  async extractFromUrl(url: string): Promise<string> {
     const extractor = getTextExtractor()
 
     return extractor.extractText({

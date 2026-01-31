@@ -2,10 +2,13 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   PrimaryGeneratedColumn,
 } from 'typeorm'
 
 @Entity('documents')
+@Index('idx_document_url', ['url'])
+@Index('idx_document_created_at', ['createdAt'])
 export class Document {
   @PrimaryGeneratedColumn('uuid')
   id: string
