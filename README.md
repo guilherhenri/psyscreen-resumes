@@ -60,12 +60,6 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 SUPABASE_BUCKET_NAME=documents
 KAFKAJS_NO_PARTITIONER_WARNING=1
 KAFKA_BROKER=localhost:9092
-
-# Logging Configuration
-LOG_LEVEL=info
-OTEL_ENABLED=false
-OTEL_SERVICE_NAME=documents-service
-OTEL_SERVICE_VERSION=1.0.0
 ```
 
 > **Note:** Get Supabase credentials from your Supabase project dashboard.
@@ -342,25 +336,21 @@ pnpm test:integration
 
 ## Environment Variables
 
-| Variable                         | Required | Default           | Description                   |
-| -------------------------------- | -------- | ----------------- | ----------------------------- |
-| `NODE_ENV`                       | Yes      | development       | Application environment       |
-| `DATABASE_HOST`                  | Yes      | -                 | PostgreSQL host               |
-| `DATABASE_USER`                  | Yes      | -                 | Database user                 |
-| `DATABASE_PASSWORD`              | Yes      | -                 | Database password             |
-| `DATABASE_NAME`                  | Yes      | -                 | Database name                 |
-| `DATABASE_PORT`                  | Yes      | -                 | Database port                 |
-| `DATABASE_SCHEMA`                | No       | public            | Database schema               |
-| `SUPABASE_URL`                   | Yes      | -                 | Supabase project URL          |
-| `SUPABASE_ANON_KEY`              | Yes      | -                 | Supabase anonymous key        |
-| `SUPABASE_SERVICE_ROLE_KEY`      | Yes      | -                 | Supabase service role key     |
-| `SUPABASE_BUCKET_NAME`           | No       | documents         | Supabase bucket name          |
-| `KAFKA_BROKER`                   | No       | localhost:9092    | Kafka broker address          |
-| `KAFKAJS_NO_PARTITIONER_WARNING` | No       | 1                 | Suppress KafkaJS warnings     |
-| `LOG_LEVEL`                      | No       | info              | Application log level         |
-| `OTEL_ENABLED`                   | No       | false             | Enable OpenTelemetry tracing  |
-| `OTEL_SERVICE_NAME`              | No       | documents-service | OpenTelemetry service name    |
-| `OTEL_SERVICE_VERSION`           | No       | 1.0.0             | OpenTelemetry service version |
+| Variable                         | Required | Default        | Description               |
+| -------------------------------- | -------- | -------------- | ------------------------- |
+| `NODE_ENV`                       | Yes      | development    | Application environment   |
+| `DATABASE_HOST`                  | Yes      | -              | PostgreSQL host           |
+| `DATABASE_USER`                  | Yes      | -              | Database user             |
+| `DATABASE_PASSWORD`              | Yes      | -              | Database password         |
+| `DATABASE_NAME`                  | Yes      | -              | Database name             |
+| `DATABASE_PORT`                  | Yes      | -              | Database port             |
+| `DATABASE_SCHEMA`                | No       | public         | Database schema           |
+| `SUPABASE_URL`                   | Yes      | -              | Supabase project URL      |
+| `SUPABASE_ANON_KEY`              | Yes      | -              | Supabase anonymous key    |
+| `SUPABASE_SERVICE_ROLE_KEY`      | Yes      | -              | Supabase service role key |
+| `SUPABASE_BUCKET_NAME`           | No       | documents      | Supabase bucket name      |
+| `KAFKA_BROKER`                   | No       | localhost:9092 | Kafka broker address      |
+| `KAFKAJS_NO_PARTITIONER_WARNING` | No       | 1              | Suppress KafkaJS warnings |
 
 ---
 

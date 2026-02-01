@@ -5,18 +5,6 @@ export const envSchema = z.object({
     .enum(['development', 'test', 'production'])
     .default('development'),
 
-  LOG_LEVEL: z
-    .enum(['error', 'warn', 'info', 'debug', 'verbose'])
-    .default('info'),
-
-  OTEL_ENABLED: z
-    .enum(['true', 'false'])
-    .transform((val) => val === 'true')
-    .default(false),
-
-  OTEL_SERVICE_NAME: z.string().default('documents-service'),
-  OTEL_SERVICE_VERSION: z.string().default('1.0.0'),
-
   DATABASE_HOST: z.string(),
   DATABASE_USER: z.string(),
   DATABASE_PASSWORD: z.string(),
