@@ -5,7 +5,6 @@ import {
   type PresignedUrlParams,
   type PresignedUrlResponse,
   Uploader,
-  type UploadParams,
 } from '@/domain/application/storage/uploader'
 
 import { EnvService } from '../env/env.service'
@@ -32,27 +31,6 @@ export class SupabaseStorageService extends Uploader {
         persistSession: false,
       },
     })
-  }
-
-  async upload(params: UploadParams): Promise<{ url: string }> {
-    const { fileName, fileType, body } = params
-
-    const { data, error } = await this.supabase.storage
-      .from(this.bucketName)
-      .upload(fileName, body, {
-        contentType: fileType,
-        upsert: false,
-      })
-
-    if (error) {
-      throw new Error(`Failed to upload file: ${error.message}`)
-    }
-
-    const { data: publicUrlData } = this.supabase.storage
-      .from(this.bucketName)
-      .getPublicUrl(data.path)
-
-    return { url: publicUrlData.publicUrl }
   }
 
   async generatePresignedUrl(

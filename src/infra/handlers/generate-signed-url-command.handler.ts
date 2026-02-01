@@ -7,7 +7,6 @@ import { GeneratePresignedUrl } from '@/domain/application/use-cases/generate-pr
 interface GenerateSignedUrlCommand {
   fileName: string
   mimeType: string
-  fileSize?: number
   userId: string
 }
 
@@ -44,12 +43,11 @@ export class GenerateSignedUrlCommandHandler {
   async handle(
     @Payload() command: GenerateSignedUrlCommand
   ): Promise<GenerateSignedUrlCommandHandlerResponse> {
-    const { fileName, mimeType, fileSize, userId } = command
+    const { fileName, mimeType, userId } = command
 
     const result = await this.generatePresignedUrl.execute({
       fileName,
       mimeType,
-      fileSize,
       userId,
     })
 

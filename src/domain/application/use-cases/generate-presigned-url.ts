@@ -8,7 +8,6 @@ import { InvalidDocumentTypeError } from './errors/invalid-document-type'
 interface GeneratePresignedUrlRequest {
   fileName: string
   mimeType: string
-  fileSize?: number
   userId: string
 }
 
@@ -32,7 +31,6 @@ export class GeneratePresignedUrl {
   async execute({
     fileName,
     mimeType,
-    fileSize,
     userId,
   }: GeneratePresignedUrlRequest): Promise<GeneratePresignedUrlResponse> {
     if (
@@ -46,7 +44,6 @@ export class GeneratePresignedUrl {
     const result = await this.uploader.generatePresignedUrl({
       fileName,
       fileType: mimeType,
-      fileSize,
       userId,
     })
 
@@ -54,8 +51,8 @@ export class GeneratePresignedUrl {
       fileId: result.fileId,
       uploadUrl: result.uploadUrl,
       expiresIn: result.expiresIn,
-      method: result.method,
-      headers: result.headers,
+      method: result.method as 'PUT',
+      headers: result.headers as { 'Content-Type': string },
     })
   }
 }

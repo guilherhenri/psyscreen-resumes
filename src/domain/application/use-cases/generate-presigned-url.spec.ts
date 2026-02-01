@@ -23,7 +23,6 @@ describe('Generate Presigned URL Use-case', () => {
     const response = await sut.execute({
       fileName: 'document.pdf',
       mimeType: 'application/pdf',
-      fileSize: 1024000,
       userId: 'user-123',
     })
 

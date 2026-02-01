@@ -4,13 +4,7 @@ import type {
   PresignedUrlParams,
   PresignedUrlResponse,
   Uploader,
-  UploadParams,
 } from '@/domain/application/storage/uploader'
-
-interface Upload {
-  fileName: string
-  url: string
-}
 
 interface PresignedUpload {
   fileId: string
@@ -21,19 +15,7 @@ interface PresignedUpload {
 }
 
 export class FakeUploader implements Uploader {
-  public uploads: Array<Upload> = []
   public presignedUploads: Array<PresignedUpload> = []
-
-  async upload({ fileName }: UploadParams): Promise<{ url: string }> {
-    const url = randomUUID()
-
-    this.uploads.push({
-      fileName,
-      url,
-    })
-
-    return { url }
-  }
 
   async generatePresignedUrl({
     fileName,
