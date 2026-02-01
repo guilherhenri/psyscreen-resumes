@@ -31,30 +31,6 @@ async function bootstrap() {
     kafkaOptions
   )
 
-  const healthService = app.get('HealthService')
-
-  try {
-    const health = await healthService.checkOverallHealth()
-    logger.log(`Service health check: ${health.status}`)
-
-    if (health.status === 'unhealthy') {
-      logger.error('Critical services are unhealthy. Shutting down...')
-      process.exit(1)
-    }
-  } catch (error) {
-    logger.error('Failed to run health check on startup', error)
-    process.exit(1)
-  }
-
-  setInterval(async () => {
-    try {
-      const health = await healthService.checkOverallHealth()
-      logger.log(`Periodic health check: ${health.status}`)
-    } catch (error) {
-      logger.error('Periodic health check failed', error)
-    }
-  }, 60000)
-
   await app.listen()
 
   logger.log('Documents microservice started successfully')
