@@ -2,7 +2,7 @@
 
 # PsyScreen Documents Microservice
 
-Event-driven documents processing microservice built with NestJS, Kafka, and Supabase for psychological screening systems.
+Event-driven documents microservice built with NestJS, Kafka, and PostgreSQL for psychological screening systems.
 
 </div>
 
@@ -24,7 +24,6 @@ Follow these instructions to get the project up and running on your local machin
 - **pnpm** (recommended) or npm/yarn
 - **Docker** and **Docker Compose** for running dependencies
 - **Node.js 22+**
-- **PostgreSQL 17+**
 
 ### Installation & Running
 
@@ -54,20 +53,20 @@ DATABASE_USER=documents
 DATABASE_PASSWORD=documents123
 DATABASE_NAME=documents
 DATABASE_PORT=5452
+KAFKAJS_NO_PARTITIONER_WARNING=1
+KAFKA_BROKER=localhost:9092
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 SUPABASE_BUCKET_NAME=documents
-KAFKAJS_NO_PARTITIONER_WARNING=1
-KAFKA_BROKER=localhost:9092
 ```
 
-> **Note:** Get Supabase credentials from your Supabase project dashboard.
+> **Note:** Get your Supabase credentials from your Supabase project dashboard under Settings > API.
 
-**3. Start Dependencies (PostgreSQL)**
+**3. Start Dependencies (PostgreSQL + Kafka)**
 
 ```bash
-docker compose -f docker-compose.yml up -d
+docker compose up -d
 ```
 
 **4. Install Dependencies & Run Migrations**
@@ -83,7 +82,7 @@ pnpm migration:run:dev
 pnpm start:dev
 ```
 
-🎉 **All done!** The microservice is now listening to Kafka topics and ready to process document events.
+🎉 **All done!** The microservice is now listening to Kafka topics and ready to process document commands.
 
 ---
 
@@ -105,17 +104,11 @@ docker run -d \
   -e DATABASE_NAME=documents \
   -e DATABASE_PORT=5432 \
   -e SUPABASE_URL=your-supabase-url \
-  -e SUPABASE_ANON_KEY=your-supabase-anon-key \
-  -e SUPABASE_SERVICE_KEY=your-supabase-service-key \
-  -e SUPABASE_BUCKET=your-bucket-name \
+  -e SUPABASE_ANON_KEY=your-anon-key \
+  -e SUPABASE_SERVICE_ROLE_KEY=your-service-role-key \
+  -e SUPABASE_BUCKET_NAME=documents \
   -e KAFKA_BROKER=kafka:9092 \
   guilherhenri/psyscreen-documents:latest
-```
-
-**Run migrations:**
-
-```bash
-docker exec -it documents-service pnpm migration:run:prod
 ```
 
 ---
@@ -124,25 +117,13 @@ docker exec -it documents-service pnpm migration:run:prod
 
 The service listens to the following Kafka topics:
 
-| Topic                 | Handler                               | Description                |
-| --------------------- | ------------------------------------- | -------------------------- |
-| `document.uploaded`   | `document-uploaded-event.handler`     | Process uploaded documents |
-| `confirm.upload`      | `confirm-upload-command.handler`      | Confirm document uploads   |
-| `generate.signed.url` | `generate-signed-url-command.handler` | Generate presigned URLs    |
+| Topic                                   | Handler                               | Description                    |
+| --------------------------------------- | ------------------------------------- | ------------------------------ |
+| `documents.command.generate_signed_url` | `generate-signed-url-command.handler` | Generate presigned upload URLs |
+| `documents.command.confirm_upload`      | `confirm-upload-command.handler`      | Confirm document upload        |
+| `document.uploaded`                     | `document-uploaded-event.handler`     | Process uploaded documents     |
 
 **Consumer Group:** `documents-consumer`
-
----
-
-## Document Processing Flow
-
-```
-1. Client requests presigned URL → Gateway → Documents Service
-2. Client uploads directly to Supabase Storage
-3. Gateway publishes confirm.upload event
-4. Documents Service extracts text using office-text-extractor
-5. Text and metadata stored in PostgreSQL
-```
 
 ---
 
@@ -150,10 +131,8 @@ The service listens to the following Kafka topics:
 
 There are two types of tests:
 
-- **Unit tests** → Domain logic and use cases (10 tests)
-- **Integration tests** → Kafka handlers with real database and Supabase (24 tests)
-
-**Total Coverage**: 34 tests passing
+- **Unit tests** → Domain logic and use cases
+- **Integration tests** → Kafka handlers with real database
 
 ### Available test scripts
 
@@ -180,9 +159,9 @@ pnpm test:cov
 **Clean Architecture + DDD**  
 The project follows Clean Architecture principles with Domain-Driven Design patterns:
 
-- **Domain Layer**: Entities (business logic) and domain events
+- **Domain Layer**: Entities (business logic)
 - **Application Layer**: Use cases and repository interfaces
-- **Infrastructure Layer**: Framework-specific implementations (NestJS, TypeORM, Kafka, Supabase)
+- **Infrastructure Layer**: Framework-specific implementations (NestJS, TypeORM, Kafka)
 
 This separation ensures:
 
@@ -195,53 +174,38 @@ Chose Kafka over HTTP REST for decoupled communication between microservices. Th
 
 - Asynchronous processing
 - Scalability and fault tolerance
-- Event sourcing capabilities for audit trails
-
-### Storage
-
-**Supabase with Presigned URLs**  
-Using Supabase Storage with presigned URLs provides:
-
-- Direct uploads from clients (no backend bottleneck)
-- Secure temporary URLs (15-minute expiration)
-- Automatic file validation and processing
-- Scalable storage solution
-
-### Text Processing
-
-**Office Text Extractor**  
-Specialized library for extracting text from:
-
-- PDF documents
-- Microsoft Word files (.docx)
-- Focus on resume/CV processing
+- Event sourcing capabilities for audit logs
 
 ### Database
 
-**TypeORM + PostgreSQL 17**  
+**TypeORM + PostgreSQL**  
 TypeORM provides:
 
 - Type-safe database operations
 - Automatic migrations
 - Repository pattern implementation
 
-**Available Migrations:**
-
-- `1768847768556-create-documents-table.ts` - Initial documents table
-- `1769804611830-add-document-indexes.ts` - Performance indexes
-
 **Migration Strategy**  
 All schema changes are versioned and tracked via TypeORM migrations, ensuring consistent deployments across environments.
 
-### Error Handling
+### Storage
 
-**Either Pattern**  
-Using functional programming Either monad for:
+**Supabase Storage**  
+Using Supabase for document storage provides:
 
-- Explicit error handling without exceptions
-- Type-safe error propagation
-- Better testability and debugging
-- Consistent error responses
+- Secure presigned URL generation
+- Automatic file handling
+- Built-in CDN capabilities
+- Easy integration with PostgreSQL
+
+### Document Processing
+
+**Office Text Extractor**  
+Automated text extraction from uploaded documents:
+
+- Supports multiple formats (PDF, DOCX, TXT, etc.)
+- Asynchronous processing via Kafka events
+- Error handling for unsupported file types
 
 ### Why TypeScript?
 
@@ -263,12 +227,10 @@ src/
 │   ├── application/   # Use cases and interfaces
 │   └── enterprise/    # Domain entities
 └── infra/             # Framework implementations
-    ├── database/      # TypeORM entities, repositories and migrations
-    ├── env/           # Environment validation with Zod
-    ├── extraction/    # Text extraction service
+    ├── database/      # TypeORM entities and repositories
     ├── handlers/      # Kafka message handlers
-    ├── health/        # Health check endpoints
-    └── storage/       # Supabase storage implementation
+    ├── extraction/    # Document text extraction
+    └── storage/       # Supabase storage integration
 ```
 
 ---
@@ -304,11 +266,10 @@ src/
 
 ```json
 {
-  "test": "Run unit tests (10 tests)",
+  "test": "Run unit tests",
   "test:watch": "Run tests in watch mode",
-  "test:integration": "Run integration tests (24 tests)",
+  "test:integration": "Run integration tests",
   "test:cov": "Generate test coverage report",
-  "test:debug": "Run tests with Node.js debugger",
   "check": "Type-check without emitting files",
   "lint": "Fix linting issues automatically",
   "format": "Format code with Prettier"
@@ -336,21 +297,20 @@ pnpm test:integration
 
 ## Environment Variables
 
-| Variable                         | Required | Default        | Description               |
-| -------------------------------- | -------- | -------------- | ------------------------- |
-| `NODE_ENV`                       | Yes      | development    | Application environment   |
-| `DATABASE_HOST`                  | Yes      | -              | PostgreSQL host           |
-| `DATABASE_USER`                  | Yes      | -              | Database user             |
-| `DATABASE_PASSWORD`              | Yes      | -              | Database password         |
-| `DATABASE_NAME`                  | Yes      | -              | Database name             |
-| `DATABASE_PORT`                  | Yes      | -              | Database port             |
-| `DATABASE_SCHEMA`                | No       | public         | Database schema           |
-| `SUPABASE_URL`                   | Yes      | -              | Supabase project URL      |
-| `SUPABASE_ANON_KEY`              | Yes      | -              | Supabase anonymous key    |
-| `SUPABASE_SERVICE_ROLE_KEY`      | Yes      | -              | Supabase service role key |
-| `SUPABASE_BUCKET_NAME`           | No       | documents      | Supabase bucket name      |
-| `KAFKA_BROKER`                   | No       | localhost:9092 | Kafka broker address      |
-| `KAFKAJS_NO_PARTITIONER_WARNING` | No       | 1              | Suppress KafkaJS warnings |
+| Variable                         | Required | Default        | Description                  |
+| -------------------------------- | -------- | -------------- | ---------------------------- |
+| `NODE_ENV`                       | Yes      | -              | Application environment      |
+| `DATABASE_HOST`                  | Yes      | -              | PostgreSQL host              |
+| `DATABASE_USER`                  | Yes      | -              | Database user                |
+| `DATABASE_PASSWORD`              | Yes      | -              | Database password            |
+| `DATABASE_NAME`                  | Yes      | -              | Database name                |
+| `DATABASE_PORT`                  | Yes      | -              | Database port                |
+| `SUPABASE_URL`                   | Yes      | -              | Supabase project URL         |
+| `SUPABASE_ANON_KEY`              | Yes      | -              | Supabase anonymous key       |
+| `SUPABASE_SERVICE_ROLE_KEY`      | Yes      | -              | Supabase service role key    |
+| `SUPABASE_BUCKET_NAME`           | Yes      | -              | Supabase storage bucket name |
+| `KAFKA_BROKER`                   | No       | localhost:9092 | Kafka broker address         |
+| `KAFKAJS_NO_PARTITIONER_WARNING` | No       | 1              | Suppress KafkaJS warnings    |
 
 ---
 
@@ -360,31 +320,13 @@ pnpm test:integration
 
 The image is built with multi-stage builds for optimized size and security:
 
-- **Builder**: Installs dependencies and builds TypeScript
-- **Migrator**: Lightweight image for database migrations
-- **Runner**: Production image with health checks
 - Base: Node.js 22 Alpine
 - Production dependencies only
 - Built-in health checks for Kafka connectivity
-
----
-
-## CI/CD Pipeline
-
-**GitHub Actions** workflow provides:
-
-- **Automated Testing**: Unit and integration tests on every push
-- **Docker Builds**: Multi-stage builds with caching
-- **Automatic Deployment**: Images pushed to Docker Hub on main branch
-- **Environment Isolation**: Separate test database for integration tests
-
-**Pipeline Triggers:**
-
-- Push to `main` branch → Full CI/CD pipeline
-- Pull requests → Tests only
+- Separate migration stage for database setup
 
 ---
 
 ## License
 
-This project is licensed under the MIT License - see the `LICENSE` file for details.
+This project is licensed under the ISC License - see the `LICENSE` file for details.
