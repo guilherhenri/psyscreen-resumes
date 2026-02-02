@@ -2,7 +2,7 @@ import { AggregateRoot } from '@/core/entities/aggregate-root'
 import type { UniqueEntityID } from '@/core/entities/unique-entity-id'
 import type { Optional } from '@/core/optional'
 
-// import { ResumeTextExtractedEvent } from '../events/resume-text-extracted'
+import { ResumeTextExtractedEvent } from '../events/resume-text-extracted'
 
 export interface ResumeProps {
   originalName: string
@@ -43,7 +43,7 @@ export class Resume extends AggregateRoot<ResumeProps> {
     const isNewResume = !id
 
     if (isNewResume) {
-      // resume.addDomainEvent(new ResumeTextExtractedEvent(resume))
+      resume.addDomainEvent(new ResumeTextExtractedEvent(resume))
     }
 
     return resume
