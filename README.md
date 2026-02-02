@@ -1,8 +1,8 @@
 <div align="center">
 
-# PsyScreen Documents Microservice
+# PsyScreen Resumes Microservice
 
-Event-driven documents microservice built with NestJS, Kafka, and PostgreSQL for psychological screening systems.
+Event-driven resumes microservice built with NestJS, Kafka, and PostgreSQL for psychological screening systems.
 
 </div>
 
@@ -32,8 +32,8 @@ All commands should be executed from the **root directory** of the project.
 **1. Clone the Repository**
 
 ```bash
-git clone https://github.com/guilherhenri/psyscreen-documents.git
-cd psyscreen-documents
+git clone https://github.com/guilherhenri/psyscreen-resumes.git
+cd psyscreen-resumes
 ```
 
 **2. Set Up Environment Variables**
@@ -49,16 +49,16 @@ Or create manually with the following variables:
 ```env
 NODE_ENV=development
 DATABASE_HOST=localhost
-DATABASE_USER=documents
-DATABASE_PASSWORD=documents123
-DATABASE_NAME=documents
+DATABASE_USER=resumes
+DATABASE_PASSWORD=resumes123
+DATABASE_NAME=resumes
 DATABASE_PORT=5452
 KAFKAJS_NO_PARTITIONER_WARNING=1
 KAFKA_BROKER=localhost:9092
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-SUPABASE_BUCKET_NAME=documents
+SUPABASE_BUCKET_NAME=resumes
 ```
 
 > **Note:** Get your Supabase credentials from your Supabase project dashboard under Settings > API.
@@ -82,7 +82,7 @@ pnpm migration:run:dev
 pnpm start:dev
 ```
 
-🎉 **All done!** The microservice is now listening to Kafka topics and ready to process document commands.
+🎉 **All done!** The microservice is now listening to Kafka topics and ready to process resume commands.
 
 ---
 
@@ -91,7 +91,7 @@ pnpm start:dev
 **Pull the image:**
 
 ```bash
-docker pull guilherhenri/psyscreen-documents:latest
+docker pull guilherhenri/psyscreen-resumes:latest
 ```
 
 **Run the container:**
@@ -99,16 +99,16 @@ docker pull guilherhenri/psyscreen-documents:latest
 ```bash
 docker run -d \
   -e DATABASE_HOST=your-db-host \
-  -e DATABASE_USER=documents \
+  -e DATABASE_USER=resumes \
   -e DATABASE_PASSWORD=your-password \
-  -e DATABASE_NAME=documents \
+  -e DATABASE_NAME=resumes \
   -e DATABASE_PORT=5432 \
   -e SUPABASE_URL=your-supabase-url \
   -e SUPABASE_ANON_KEY=your-anon-key \
   -e SUPABASE_SERVICE_ROLE_KEY=your-service-role-key \
-  -e SUPABASE_BUCKET_NAME=documents \
+  -e SUPABASE_BUCKET_NAME=resumes \
   -e KAFKA_BROKER=kafka:9092 \
-  guilherhenri/psyscreen-documents:latest
+  guilherhenri/psyscreen-resumes:latest
 ```
 
 ---
@@ -117,13 +117,13 @@ docker run -d \
 
 The service listens to the following Kafka topics:
 
-| Topic                                   | Handler                               | Description                    |
-| --------------------------------------- | ------------------------------------- | ------------------------------ |
-| `documents.command.generate_signed_url` | `generate-signed-url-command.handler` | Generate presigned upload URLs |
-| `documents.command.confirm_upload`      | `confirm-upload-command.handler`      | Confirm document upload        |
-| `document.uploaded`                     | `document-uploaded-event.handler`     | Process uploaded documents     |
+| Topic                                 | Handler                                      | Description                    |
+| ------------------------------------- | -------------------------------------------- | ------------------------------ |
+| `resumes.command.generate_signed_url` | `generate-resume-signed-url-command.handler` | Generate presigned upload URLs |
+| `resumes.command.confirm_upload`      | `confirm-resume-upload-command.handler`      | Confirm resume upload          |
+| `document.uploaded`                   | `resume-uploaded-event.handler`              | Process uploaded resumes       |
 
-**Consumer Group:** `documents-consumer`
+**Consumer Group:** `resumes-consumer`
 
 ---
 
@@ -191,17 +191,17 @@ All schema changes are versioned and tracked via TypeORM migrations, ensuring co
 ### Storage
 
 **Supabase Storage**  
-Using Supabase for document storage provides:
+Using Supabase for resume storage provides:
 
 - Secure presigned URL generation
 - Automatic file handling
 - Built-in CDN capabilities
 - Easy integration with PostgreSQL
 
-### Document Processing
+### Resume Processing
 
 **Office Text Extractor**  
-Automated text extraction from uploaded documents:
+Automated text extraction from uploaded resumes:
 
 - Supports multiple formats (PDF, DOCX, TXT, etc.)
 - Asynchronous processing via Kafka events
@@ -229,7 +229,7 @@ src/
 └── infra/             # Framework implementations
     ├── database/      # TypeORM entities and repositories
     ├── handlers/      # Kafka message handlers
-    ├── extraction/    # Document text extraction
+    ├── extraction/    # Resume text extraction
     └── storage/       # Supabase storage integration
 ```
 
@@ -281,12 +281,12 @@ src/
 ```bash
 # Development workflow
 pnpm start:dev
-pnpm migration:generate src/infra/database/migrations/add-documents-table
+pnpm migration:generate src/infra/database/migrations/add-resumes-table
 pnpm migration:run:dev
 
 # Production deployment (Docker)
-docker exec -it documents-service pnpm migration:run:prod
-docker exec -it documents-service pnpm start:prod
+docker exec -it resumes-service pnpm migration:run:prod
+docker exec -it resumes-service pnpm start:prod
 
 # Testing
 pnpm test:cov
@@ -316,7 +316,7 @@ pnpm test:integration
 
 ## Docker Image
 
-**Docker Hub:** `guilherhenri/psyscreen-documents`
+**Docker Hub:** `guilherhenri/psyscreen-resumes`
 
 The image is built with multi-stage builds for optimized size and security:
 
