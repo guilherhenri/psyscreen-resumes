@@ -1,6 +1,12 @@
 import type { INestApplication } from '@nestjs/common'
 import type { ClientKafka } from '@nestjs/microservices'
 import { Test } from '@nestjs/testing'
+import {
+  GenerateResumeSignedUrlCodes,
+  GenerateResumeSignedUrlCommand,
+  GenerateResumeSignedUrlResult,
+  ResumeTopics,
+} from '@psyscreen/contracts'
 import { getResumesClientConfig } from '@test/config/clients.config'
 import { getMicroserviceConfig } from '@test/config/microservice.config'
 import { kafkaSetup } from '@test/helpers/kafka-setup'
@@ -10,14 +16,6 @@ import { firstValueFrom } from 'rxjs'
 
 import { AppModule } from '@/infra/app.module'
 import { DatabaseModule } from '@/infra/database/database.module'
-
-import type { GenerateResumeSignedUrlCommandHandlerResponse } from './generate-resume-signed-url-command.handler'
-
-interface GenerateResumeSignedUrlCommand {
-  fileName: string
-  mimeType: string
-  userId: string
-}
 
 describe('GenerateResumeSignedUrlCommandHandler (Integration)', () => {
   let app: INestApplication
@@ -42,7 +40,7 @@ describe('GenerateResumeSignedUrlCommandHandler (Integration)', () => {
     app.connectMicroservice(getMicroserviceConfig(brokers))
     client = moduleRef.get('RESUMES_SERVICE')
 
-    client.subscribeToResponseOf('resumes.command.generate_signed_url')
+    client.subscribeToResponseOf(ResumeTopics.GENERATE_SIGNED_URL)
     await client.connect()
 
     await app.startAllMicroservices()
@@ -66,8 +64,8 @@ describe('GenerateResumeSignedUrlCommandHandler (Integration)', () => {
     }
 
     const response = await firstValueFrom(
-      client.send<GenerateResumeSignedUrlCommandHandlerResponse>(
-        'resumes.command.generate_signed_url',
+      client.send<GenerateResumeSignedUrlResult>(
+        ResumeTopics.GENERATE_SIGNED_URL,
         event
       )
     )
@@ -92,8 +90,8 @@ describe('GenerateResumeSignedUrlCommandHandler (Integration)', () => {
     }
 
     const response = await firstValueFrom(
-      client.send<GenerateResumeSignedUrlCommandHandlerResponse>(
-        'resumes.command.generate_signed_url',
+      client.send<GenerateResumeSignedUrlResult>(
+        ResumeTopics.GENERATE_SIGNED_URL,
         event
       )
     )
@@ -119,8 +117,8 @@ describe('GenerateResumeSignedUrlCommandHandler (Integration)', () => {
     }
 
     const response = await firstValueFrom(
-      client.send<GenerateResumeSignedUrlCommandHandlerResponse>(
-        'resumes.command.generate_signed_url',
+      client.send<GenerateResumeSignedUrlResult>(
+        ResumeTopics.GENERATE_SIGNED_URL,
         event
       )
     )
@@ -144,8 +142,8 @@ describe('GenerateResumeSignedUrlCommandHandler (Integration)', () => {
     }
 
     const response = await firstValueFrom(
-      client.send<GenerateResumeSignedUrlCommandHandlerResponse>(
-        'resumes.command.generate_signed_url',
+      client.send<GenerateResumeSignedUrlResult>(
+        ResumeTopics.GENERATE_SIGNED_URL,
         event
       )
     )
@@ -153,7 +151,9 @@ describe('GenerateResumeSignedUrlCommandHandler (Integration)', () => {
     expect(response.success).toBeFalsy()
 
     if (!response.success) {
-      expect(response.error.code).toBe('INVALID_RESUME_TYPE')
+      expect(response.error.code).toBe(
+        GenerateResumeSignedUrlCodes.INVALID_RESUME_TYPE
+      )
       expect(response.error.message).toContain('não é valido')
     }
   })
@@ -166,8 +166,8 @@ describe('GenerateResumeSignedUrlCommandHandler (Integration)', () => {
     }
 
     const response = await firstValueFrom(
-      client.send<GenerateResumeSignedUrlCommandHandlerResponse>(
-        'resumes.command.generate_signed_url',
+      client.send<GenerateResumeSignedUrlResult>(
+        ResumeTopics.GENERATE_SIGNED_URL,
         event
       )
     )
@@ -175,7 +175,9 @@ describe('GenerateResumeSignedUrlCommandHandler (Integration)', () => {
     expect(response.success).toBeFalsy()
 
     if (!response.success) {
-      expect(response.error.code).toBe('INVALID_RESUME_TYPE')
+      expect(response.error.code).toBe(
+        GenerateResumeSignedUrlCodes.INVALID_RESUME_TYPE
+      )
       expect(response.error.message).toContain('não é valido')
     }
   })

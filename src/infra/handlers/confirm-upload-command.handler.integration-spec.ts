@@ -1,6 +1,12 @@
 import type { INestApplication } from '@nestjs/common'
 import type { ClientKafka } from '@nestjs/microservices'
 import { Test } from '@nestjs/testing'
+import {
+  ConfirmResumeUploadCodes,
+  ConfirmResumeUploadCommand,
+  ConfirmResumeUploadResult,
+  ResumeTopics,
+} from '@psyscreen/contracts'
 import { getResumesClientConfig } from '@test/config/clients.config'
 import { getMicroserviceConfig } from '@test/config/microservice.config'
 import { kafkaSetup } from '@test/helpers/kafka-setup'
@@ -11,12 +17,6 @@ import { firstValueFrom } from 'rxjs'
 
 import { AppModule } from '@/infra/app.module'
 import { DatabaseModule } from '@/infra/database/database.module'
-
-import type { ConfirmResumeUploadCommandHandlerResponse } from './confirm-resume-upload-command.handler'
-
-interface ConfirmResumeUploadCommand {
-  filePath: string
-}
 
 describe('ConfirmResumeUploadCommandHandler (Integration)', () => {
   let app: INestApplication
@@ -45,7 +45,7 @@ describe('ConfirmResumeUploadCommandHandler (Integration)', () => {
     client = moduleRef.get('RESUMES_SERVICE')
     uploadFile = moduleRef.get(UploadFile)
 
-    client.subscribeToResponseOf('resumes.command.confirm_upload')
+    client.subscribeToResponseOf(ResumeTopics.CONFIRM_UPLOAD)
     await client.connect()
 
     await app.startAllMicroservices()
@@ -78,10 +78,7 @@ describe('ConfirmResumeUploadCommandHandler (Integration)', () => {
     }
 
     const response = await firstValueFrom(
-      client.send<ConfirmResumeUploadCommandHandlerResponse>(
-        'resumes.command.confirm_upload',
-        event
-      )
+      client.send<ConfirmResumeUploadResult>(ResumeTopics.CONFIRM_UPLOAD, event)
     )
 
     expect(response.success).toBeTruthy()
@@ -97,16 +94,15 @@ describe('ConfirmResumeUploadCommandHandler (Integration)', () => {
     }
 
     const response = await firstValueFrom(
-      client.send<ConfirmResumeUploadCommandHandlerResponse>(
-        'resumes.command.confirm_upload',
-        event
-      )
+      client.send<ConfirmResumeUploadResult>(ResumeTopics.CONFIRM_UPLOAD, event)
     )
 
     expect(response.success).toBeFalsy()
 
     if (!response.success) {
-      expect(response.error.code).toBe('UPLOAD_NOT_FOUND')
+      expect(response.error.code).toBe(
+        ConfirmResumeUploadCodes.UPLOAD_NOT_FOUND
+      )
       expect(response.error.message).toBeDefined()
     }
   })
@@ -124,10 +120,7 @@ describe('ConfirmResumeUploadCommandHandler (Integration)', () => {
     }
 
     const response = await firstValueFrom(
-      client.send<ConfirmResumeUploadCommandHandlerResponse>(
-        'resumes.command.confirm_upload',
-        event
-      )
+      client.send<ConfirmResumeUploadResult>(ResumeTopics.CONFIRM_UPLOAD, event)
     )
 
     expect(response).toHaveProperty('success')

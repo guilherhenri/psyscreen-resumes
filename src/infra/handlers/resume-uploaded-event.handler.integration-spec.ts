@@ -1,6 +1,11 @@
 import type { INestApplication } from '@nestjs/common'
 import type { ClientKafka } from '@nestjs/microservices'
 import { Test } from '@nestjs/testing'
+import {
+  GenerateResumeSignedUrlCodes,
+  ResumeTopics,
+  ResumeUploadedEvent,
+} from '@psyscreen/contracts'
 import { getResumesClientConfig } from '@test/config/clients.config'
 import { getMicroserviceConfig } from '@test/config/microservice.config'
 import { kafkaSetup } from '@test/helpers/kafka-setup'
@@ -15,11 +20,6 @@ import { DatabaseModule } from '@/infra/database/database.module'
 import { TypeOrmService } from '@/infra/database/typeorm.service'
 
 import { Resume } from '../database/entities/resume.entity'
-import type { ResumeUploadedEventHandlerResponse } from './resume-uploaded-event.handler'
-
-interface ResumeUploadedEvent {
-  filePath: string
-}
 
 describe('ResumeUploadedEventHandler (Integration)', () => {
   let app: INestApplication
@@ -53,7 +53,7 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
 
     resumesRepository = typeorm.getRepository(Resume)
 
-    client.subscribeToResponseOf('resumes.event.resume_uploaded')
+    client.subscribeToResponseOf(ResumeTopics.RESUME_UPLOADED)
 
     await client.connect()
 
@@ -87,10 +87,16 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
     }
 
     const response = await firstValueFrom(
-      client.send<ResumeUploadedEventHandlerResponse>(
-        'resumes.event.resume_uploaded',
-        event
-      )
+      client.send<
+        | { success: true }
+        | {
+            success: false
+            error: {
+              code: GenerateResumeSignedUrlCodes | 'UNEXPECTED_ERROR'
+              message: string
+            }
+          }
+      >(ResumeTopics.RESUME_UPLOADED, event)
     )
 
     expect(response.success).toBeTruthy()
@@ -110,16 +116,24 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
     }
 
     const response = await firstValueFrom(
-      client.send<ResumeUploadedEventHandlerResponse>(
-        'resumes.event.resume_uploaded',
-        event
-      )
+      client.send<
+        | { success: true }
+        | {
+            success: false
+            error: {
+              code: GenerateResumeSignedUrlCodes | 'UNEXPECTED_ERROR'
+              message: string
+            }
+          }
+      >(ResumeTopics.RESUME_UPLOADED, event)
     )
 
     expect(response.success).toBeFalsy()
 
     if (!response.success) {
-      expect(response.error.code).toBe('INVALID_RESUME_TYPE')
+      expect(response.error.code).toBe(
+        GenerateResumeSignedUrlCodes.INVALID_RESUME_TYPE
+      )
       expect(response.error.message).toContain('não é valido')
     }
 
@@ -136,16 +150,24 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
     }
 
     const response = await firstValueFrom(
-      client.send<ResumeUploadedEventHandlerResponse>(
-        'resumes.event.resume_uploaded',
-        event
-      )
+      client.send<
+        | { success: true }
+        | {
+            success: false
+            error: {
+              code: GenerateResumeSignedUrlCodes | 'UNEXPECTED_ERROR'
+              message: string
+            }
+          }
+      >(ResumeTopics.RESUME_UPLOADED, event)
     )
 
     expect(response.success).toBeFalsy()
 
     if (!response.success) {
-      expect(response.error.code).toBe('INVALID_RESUME_TYPE')
+      expect(response.error.code).toBe(
+        GenerateResumeSignedUrlCodes.INVALID_RESUME_TYPE
+      )
     }
 
     const resumes = await resumesRepository.find({
