@@ -4,7 +4,7 @@ import { FakeUploader } from '@test/storage/fake-uploader'
 
 import { DomainEvents } from '@/core/events/domain-events'
 
-import { InvalidDocumentTypeError } from './errors/invalid-document-type'
+import { InvalidResumeTypeError } from './errors/invalid-resume-type'
 import { ExtractResumeText } from './extract-resume-text'
 
 let inMemoryResumesRepository: InMemoryResumesRepository
@@ -66,7 +66,7 @@ describe('Extract Resume Text Use-case', () => {
     })
 
     expect(response.isLeft()).toBeTruthy()
-    expect(response.value).toBeInstanceOf(InvalidDocumentTypeError)
+    expect(response.value).toBeInstanceOf(InvalidResumeTypeError)
 
     expect(inMemoryResumesRepository.items).toHaveLength(0)
   })

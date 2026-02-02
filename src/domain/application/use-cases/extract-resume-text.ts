@@ -6,14 +6,14 @@ import { Resume } from '@/domain/enterprise/entities/resume'
 import { TextExtractor } from '../extraction/text-extractor'
 import { ResumesRepository } from '../repositories/resumes-repository'
 import { Uploader } from '../storage/uploader'
-import { InvalidDocumentTypeError } from './errors/invalid-document-type'
+import { InvalidResumeTypeError } from './errors/invalid-resume-type'
 
 interface ExtractResumeTextRequest {
   filePath: string
 }
 
 type ExtractResumeTextResponse = Either<
-  InvalidDocumentTypeError,
+  InvalidResumeTypeError,
   {
     resume: Resume
   }
@@ -38,7 +38,7 @@ export class ExtractResumeText {
     const match = fileName.match(uuidPattern)
 
     if (!match) {
-      return left(new InvalidDocumentTypeError(filePath))
+      return left(new InvalidResumeTypeError(filePath))
     }
 
     const fileId = match[0]
@@ -53,7 +53,7 @@ export class ExtractResumeText {
         mimeType
       )
     ) {
-      return left(new InvalidDocumentTypeError(mimeType))
+      return left(new InvalidResumeTypeError(mimeType))
     }
 
     const publicUrl = await this.uploader.getPublicUrl(filePath)

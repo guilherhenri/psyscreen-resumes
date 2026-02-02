@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common'
 import { type Either, left, right } from '@/core/either'
 
 import { Uploader } from '../storage/uploader'
-import { InvalidDocumentTypeError } from './errors/invalid-document-type'
+import { InvalidResumeTypeError } from './errors/invalid-resume-type'
 
 interface GenerateResumePresignedUrlRequest {
   fileName: string
@@ -12,7 +12,7 @@ interface GenerateResumePresignedUrlRequest {
 }
 
 type GenerateResumePresignedUrlResponse = Either<
-  InvalidDocumentTypeError,
+  InvalidResumeTypeError,
   {
     fileId: string
     uploadUrl: string
@@ -38,7 +38,7 @@ export class GenerateResumePresignedUrl {
         mimeType
       )
     ) {
-      return left(new InvalidDocumentTypeError(mimeType))
+      return left(new InvalidResumeTypeError(mimeType))
     }
 
     const result = await this.uploader.generatePresignedUrl({

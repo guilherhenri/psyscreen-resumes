@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common'
 import { MessagePattern, Payload } from '@nestjs/microservices'
 
-import { InvalidDocumentTypeError } from '@/domain/application/use-cases/errors/invalid-document-type'
+import { InvalidResumeTypeError } from '@/domain/application/use-cases/errors/invalid-resume-type'
 import { ExtractResumeText } from '@/domain/application/use-cases/extract-resume-text'
 
 interface ResumeUploadedEvent {
@@ -45,7 +45,7 @@ export class ResumeUploadedEventHandler {
       const message = domainError.message
 
       switch (domainError.constructor) {
-        case InvalidDocumentTypeError:
+        case InvalidResumeTypeError:
           code = 'INVALID_DOCUMENT_TYPE'
           break
         default:

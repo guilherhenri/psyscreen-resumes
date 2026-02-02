@@ -2,7 +2,7 @@ import { FakeUploader } from '@test/storage/fake-uploader'
 
 import { DomainEvents } from '@/core/events/domain-events'
 
-import { InvalidDocumentTypeError } from './errors/invalid-document-type'
+import { InvalidResumeTypeError } from './errors/invalid-resume-type'
 import { GenerateResumePresignedUrl } from './generate-resume-presigned-url'
 
 let fakeUploader: FakeUploader
@@ -84,7 +84,7 @@ describe('Generate Resume Presigned URL Use-case', () => {
     })
 
     expect(response.isLeft()).toBeTruthy()
-    expect(response.value).toBeInstanceOf(InvalidDocumentTypeError)
+    expect(response.value).toBeInstanceOf(InvalidResumeTypeError)
 
     expect(fakeUploader.presignedUploads).toHaveLength(0)
   })

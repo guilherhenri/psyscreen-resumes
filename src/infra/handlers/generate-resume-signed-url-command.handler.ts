@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common'
 import { MessagePattern, Payload } from '@nestjs/microservices'
 
-import { InvalidDocumentTypeError } from '@/domain/application/use-cases/errors/invalid-document-type'
+import { InvalidResumeTypeError } from '@/domain/application/use-cases/errors/invalid-resume-type'
 import { GenerateResumePresignedUrl } from '@/domain/application/use-cases/generate-resume-presigned-url'
 
 interface GenerateResumeSignedUrlCommand {
@@ -59,7 +59,7 @@ export class GenerateResumeSignedUrlCommandHandler {
       let code: GenerateResumeSignedUrlErrorResponse['error']['code']
 
       switch (domainError.constructor) {
-        case InvalidDocumentTypeError:
+        case InvalidResumeTypeError:
           code = 'INVALID_DOCUMENT_TYPE'
           break
         default:
