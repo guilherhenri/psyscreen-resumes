@@ -15,7 +15,7 @@ export const envSchema = z.object({
   SUPABASE_URL: z.string(),
   SUPABASE_ANON_KEY: z.string(),
   SUPABASE_SERVICE_ROLE_KEY: z.string(),
-  SUPABASE_BUCKET_NAME: z.string().default('documents'),
+  SUPABASE_BUCKET_NAME: z.string().default('resumes'),
 
   KAFKA_BROKER: z.string().default('localhost:9092'),
 })

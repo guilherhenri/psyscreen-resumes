@@ -121,7 +121,7 @@ The service listens to the following Kafka topics:
 | ------------------------------------- | -------------------------------------------- | ------------------------------ |
 | `resumes.command.generate_signed_url` | `generate-resume-signed-url-command.handler` | Generate presigned upload URLs |
 | `resumes.command.confirm_upload`      | `confirm-resume-upload-command.handler`      | Confirm resume upload          |
-| `document.uploaded`                   | `resume-uploaded-event.handler`              | Process uploaded resumes       |
+| `resumes.event.resume_uploaded`       | `resume-uploaded-event.handler`              | Process uploaded resumes       |
 
 **Consumer Group:** `resumes-consumer`
 

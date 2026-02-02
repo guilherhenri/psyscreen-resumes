@@ -23,21 +23,21 @@ Example from `src/infra/database/repositories/typeorm-resumes-repository.ts`:
 ```typescript
 export class TypeORMResumesRepository implements ResumesRepository {
   constructor(
-    @InjectRepository(DocumentEntity)
-    private readonly repository: Repository<DocumentEntity>,
+    @InjectRepository(ResumeEntity)
+    private readonly repository: Repository<ResumeEntity>,
     private readonly mapper: TypeORMResumeMapper
   ) {}
 
   async create(resume: Resume): Promise<void> {
-    const documentEntity = await this.repository.findOne({
+    const resumeEntity = await this.repository.findOne({
       where: { id },
     })
 
-    if (!documentEntity) {
+    if (!resumeEntity) {
       return Optional.empty()
     }
 
-    return Optional.of(this.mapper.toDomain(documentEntity))
+    return Optional.of(this.mapper.toDomain(resumeEntity))
   }
 }
 ```
@@ -46,25 +46,25 @@ export class TypeORMResumesRepository implements ResumesRepository {
 
 All handlers must implement proper error handling and use Either pattern for responses.
 
-Example from `src/infra/handlers/document-uploaded-event.handler.ts`:
+Example from `src/infra/handlers/resume-uploaded-event.handler.ts`:
 
 ```typescript
-export class DocumentUploadedEventHandler {
+export class ResumeUploadedEventHandler {
   constructor(
-    private readonly extractDocumentTextUseCase: ExtractDocumentTextUseCase
+    private readonly extractResumeTextUseCase: ExtractResumeTextUseCase
   ) {}
 
-  @EventPattern('document.uploaded')
+  @EventPattern('resumes.event.resume_uploaded')
   async handle(
-    @Payload() event: DocumentUploadedEvent,
+    @Payload() event: ResumeUploadedEvent,
     @Ctx() context: KafkaContext
   ): Promise<void> {
-    const result = await this.extractDocumentTextUseCase.execute({
+    const result = await this.extractResumeTextUseCase.execute({
       filePath: event.filePath,
     })
 
     if (result.isLeft()) {
-      console.error('Failed to extract document text:', result.value)
+      console.error('Failed to extract resume text:', result.value)
       return
     }
   }
@@ -75,25 +75,25 @@ export class DocumentUploadedEventHandler {
 
 Always separate domain entities from persistence entities using mappers.
 
-Example from `src/infra/database/mappers/typeorm-document-mapper.ts`:
+Example from `src/infra/database/mappers/typeorm-resume-mapper.ts`:
 
 ```typescript
-export class TypeORMDocumentMapper {
-  static toDomain(raw: DocumentEntity): Document {
-    return Document.create(
+export class TypeORMResumeMapper {
+  static toDomain(raw: ResumeEntity): Resume {
+    return Resume.create(
       {
         filePath: raw.filePath,
-        status: DocumentStatus[raw.status],
+        status: ResumeStatus[raw.status],
       },
       new UniqueEntityID(raw.id)
     )
   }
 
-  static toPersistence(document: Document): Partial<DocumentEntity> {
+  static toPersistence(resume: Resume): Partial<ResumeEntity> {
     return {
-      id: document.id.toString(),
-      filePath: document.filePath,
-      status: document.status.name,
+      id: resume.id.toString(),
+      filePath: resume.filePath,
+      status: resume.status.name,
     }
   }
 }

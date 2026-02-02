@@ -1,20 +1,20 @@
-name: psyscreen-documents-test
+name: psyscreen-resumes-test
 
 services:
-  documents-pg-test:
+  resumes-pg-test:
     image: postgres:17-alpine
-    container_name: documents-pg-test
+    container_name: resumes-pg-test
     environment:
-      POSTGRES_USER: ${DATABASE_USER:-documents}
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-documents123}
-      POSTGRES_DB: ${DATABASE_NAME:-documents}
+      POSTGRES_USER: ${DATABASE_USER:-resumes}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-resumes123}
+      POSTGRES_DB: ${DATABASE_NAME:-resumes}
     ports:
       - '${DATABASE_PORT:-5482}:5432'
     healthcheck:
       test:
         [
           'CMD-SHELL',
-          'pg_isready -U ${DATABASE_USER:-documents} -d ${DATABASE_NAME:-documents}',
+          'pg_isready -U ${DATABASE_USER:-resumes} -d ${DATABASE_NAME:-resumes}',
         ]
       interval: 10s
       timeout: 5s

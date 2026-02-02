@@ -78,4 +78,4 @@ Ao gerar commits:
 
 - Mudar validação de email → `feat(auth): melhora validação de email`
 - Corrigir bug de upload → `fix(upload): corrige erro em arquivos grandes`
-- Adicionar testes → `test(documents): cobre casos de uso de extração`
+- Adicionar testes → `test(resumes): cobre casos de uso de extração`

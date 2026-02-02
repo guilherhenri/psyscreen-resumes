@@ -26,7 +26,7 @@ type GenerateResumeSignedUrlResponse = {
 type GenerateResumeSignedUrlErrorResponse = {
   success: false
   error: {
-    code: 'INVALID_DOCUMENT_TYPE' | 'UNEXPECTED_ERROR'
+    code: 'INVALID_RESUME_TYPE' | 'UNEXPECTED_ERROR'
     message: string
   }
 }
@@ -41,7 +41,7 @@ export class GenerateResumeSignedUrlCommandHandler {
     private readonly generateResumePresignedUrl: GenerateResumePresignedUrl
   ) {}
 
-  @MessagePattern('documents.command.generate_signed_url')
+  @MessagePattern('resumes.command.generate_signed_url')
   async handle(
     @Payload() command: GenerateResumeSignedUrlCommand
   ): Promise<GenerateResumeSignedUrlCommandHandlerResponse> {
@@ -60,7 +60,7 @@ export class GenerateResumeSignedUrlCommandHandler {
 
       switch (domainError.constructor) {
         case InvalidResumeTypeError:
-          code = 'INVALID_DOCUMENT_TYPE'
+          code = 'INVALID_RESUME_TYPE'
           break
         default:
           code = 'UNEXPECTED_ERROR'

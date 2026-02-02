@@ -6,11 +6,11 @@ import {
 
 import { KAFKA_TEST_CONFIG } from './kafka.config'
 
-export const getDocumentsClientConfig = (brokers: Array<string>) => {
+export const getResumesClientConfig = (brokers: Array<string>) => {
   const kafkaClient: KafkaOptions & {
     name: string | symbol
   } = {
-    name: 'DOCUMENTS_SERVICE',
+    name: 'RESUMES_SERVICE',
     transport: Transport.KAFKA,
     options: {
       client: {

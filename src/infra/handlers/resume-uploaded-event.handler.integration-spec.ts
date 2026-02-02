@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common'
 import type { ClientKafka } from '@nestjs/microservices'
 import { Test } from '@nestjs/testing'
-import { getDocumentsClientConfig } from '@test/config/clients.config'
+import { getResumesClientConfig } from '@test/config/clients.config'
 import { getMicroserviceConfig } from '@test/config/microservice.config'
 import { kafkaSetup } from '@test/helpers/kafka-setup'
 import { UploadFile } from '@test/helpers/upload-file'
@@ -14,7 +14,7 @@ import { AppModule } from '@/infra/app.module'
 import { DatabaseModule } from '@/infra/database/database.module'
 import { TypeOrmService } from '@/infra/database/typeorm.service'
 
-import { Document } from '../database/entities/document.entity'
+import { Resume } from '../database/entities/resume.entity'
 import type { ResumeUploadedEventHandlerResponse } from './resume-uploaded-event.handler'
 
 interface ResumeUploadedEvent {
@@ -25,7 +25,7 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
   let app: INestApplication
   let client: ClientKafka
   let typeorm: TypeOrmService
-  let documentsRepository: Repository<Document>
+  let resumesRepository: Repository<Resume>
   let uploadFile: UploadFile
   let kafkaContainer: StartedRedpandaContainer
 
@@ -38,7 +38,7 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
         AppModule,
         DatabaseModule,
         TestStorageModule,
-        getDocumentsClientConfig(brokers),
+        getResumesClientConfig(brokers),
       ],
       providers: [UploadFile],
     }).compile()
@@ -49,11 +49,11 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
 
     typeorm = moduleRef.get(TypeOrmService)
     uploadFile = moduleRef.get(UploadFile)
-    client = moduleRef.get('DOCUMENTS_SERVICE')
+    client = moduleRef.get('RESUMES_SERVICE')
 
-    documentsRepository = typeorm.getRepository(Document)
+    resumesRepository = typeorm.getRepository(Resume)
 
-    client.subscribeToResponseOf('document.uploaded')
+    client.subscribeToResponseOf('resumes.event.resume_uploaded')
 
     await client.connect()
 
@@ -71,7 +71,7 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
   })
 
   afterEach(async () => {
-    await Promise.all([documentsRepository.clear(), uploadFile.cleanup()])
+    await Promise.all([resumesRepository.clear(), uploadFile.cleanup()])
   })
 
   it('should process resume upload successfully', async () => {
@@ -88,20 +88,20 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
 
     const response = await firstValueFrom(
       client.send<ResumeUploadedEventHandlerResponse>(
-        'document.uploaded',
+        'resumes.event.resume_uploaded',
         event
       )
     )
 
     expect(response.success).toBeTruthy()
 
-    const resumeOnDatabase = await documentsRepository.findOne({
+    const resumeOnDatabase = await resumesRepository.findOne({
       where: { url: `test-user/${presignedResult.fileId}-resume.pdf` },
     })
 
     expect(resumeOnDatabase).toBeDefined()
-    expect(resumeOnDatabase?.title).toBe('resume.pdf')
-    expect(resumeOnDatabase?.rawText).toBeTruthy()
+    expect(resumeOnDatabase?.originalName).toBe('resume.pdf')
+    expect(resumeOnDatabase?.extractedText).toBeTruthy()
   })
 
   it('should return error when invalid resume type is provided', async () => {
@@ -111,7 +111,7 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
 
     const response = await firstValueFrom(
       client.send<ResumeUploadedEventHandlerResponse>(
-        'document.uploaded',
+        'resumes.event.resume_uploaded',
         event
       )
     )
@@ -119,15 +119,15 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
     expect(response.success).toBeFalsy()
 
     if (!response.success) {
-      expect(response.error.code).toBe('INVALID_DOCUMENT_TYPE')
+      expect(response.error.code).toBe('INVALID_RESUME_TYPE')
       expect(response.error.message).toContain('não é valido')
     }
 
-    const documents = await documentsRepository.find({
+    const resumes = await resumesRepository.find({
       where: { url: Like('%test-file-456%') },
     })
 
-    expect(documents).toHaveLength(0)
+    expect(resumes).toHaveLength(0)
   })
 
   it('should return error when file does not exist in storage', async () => {
@@ -137,7 +137,7 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
 
     const response = await firstValueFrom(
       client.send<ResumeUploadedEventHandlerResponse>(
-        'document.uploaded',
+        'resumes.event.resume_uploaded',
         event
       )
     )
@@ -145,13 +145,13 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
     expect(response.success).toBeFalsy()
 
     if (!response.success) {
-      expect(response.error.code).toBe('INVALID_DOCUMENT_TYPE')
+      expect(response.error.code).toBe('INVALID_RESUME_TYPE')
     }
 
-    const documents = await documentsRepository.find({
+    const resumes = await resumesRepository.find({
       where: { url: Like('%non-existent-file%') },
     })
 
-    expect(documents).toHaveLength(0)
+    expect(resumes).toHaveLength(0)
   })
 })

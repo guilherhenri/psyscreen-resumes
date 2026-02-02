@@ -26,7 +26,7 @@ export class UploadFile {
     localFilePath?: string
   }): Promise<PresignedUrlResponse> {
     const {
-      fileName = 'test-document.pdf',
+      fileName = 'test-resume.pdf',
       fileType = 'application/pdf',
       userId = 'test-user',
       localFilePath = 'test/integration/cv.pdf',

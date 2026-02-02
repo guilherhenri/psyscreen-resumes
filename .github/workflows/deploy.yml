@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       REGISTRY: docker.io
-      API_IMAGE_NAME: guilherhenri/psyscreen-documents
+      API_IMAGE_NAME: guilherhenri/psyscreen-resumes
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

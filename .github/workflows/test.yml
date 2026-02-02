@@ -70,9 +70,9 @@ jobs:
     env:
       NODE_ENV: test
       DATABASE_HOST: localhost
-      DATABASE_USER: documents
-      DATABASE_PASSWORD: documents123
-      DATABASE_NAME: documents
+      DATABASE_USER: resumes
+      DATABASE_PASSWORD: resumes123
+      DATABASE_NAME: resumes
       DATABASE_PORT: 5482
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -129,7 +129,7 @@ jobs:
       - name: Wait for services
         run: |
           echo "Waiting for services to be healthy..."
-          services=("documents-pg-test")
+          services=("resumes-pg-test")
           for service in "${services[@]}"; do
             container_name=$(docker-compose -f docker-compose.test.yml ps -q $service | xargs docker inspect --format '{{.Name}}' | sed 's/^\///')
             if [ -z "$container_name" ]; then

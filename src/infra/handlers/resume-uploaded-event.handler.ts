@@ -15,7 +15,7 @@ type ExtractResumeTextResponse = {
 type ExtractResumeTextErrorResponse = {
   success: false
   error: {
-    code: 'INVALID_DOCUMENT_TYPE' | 'UNEXPECTED_ERROR'
+    code: 'INVALID_RESUME_TYPE' | 'UNEXPECTED_ERROR'
     message: string
   }
 }
@@ -28,7 +28,7 @@ export type ResumeUploadedEventHandlerResponse =
 export class ResumeUploadedEventHandler {
   constructor(private readonly extractResumeText: ExtractResumeText) {}
 
-  @MessagePattern('document.uploaded')
+  @MessagePattern('resumes.event.resume_uploaded')
   async handle(
     @Payload() event: ResumeUploadedEvent
   ): Promise<ResumeUploadedEventHandlerResponse> {
@@ -46,7 +46,7 @@ export class ResumeUploadedEventHandler {
 
       switch (domainError.constructor) {
         case InvalidResumeTypeError:
-          code = 'INVALID_DOCUMENT_TYPE'
+          code = 'INVALID_RESUME_TYPE'
           break
         default:
           code = 'UNEXPECTED_ERROR'

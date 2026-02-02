@@ -5,7 +5,6 @@ import { DataSource, type DataSourceOptions } from 'typeorm'
 import { ResumesRepository } from '@/domain/application/repositories/resumes-repository'
 
 import { getDataSourceOptions } from './data-source'
-import { Document as TypeOrmDocument } from './entities/document.entity'
 import { Resume as TypeOrmResume } from './entities/resume.entity'
 import { TypeOrmResumesRepository } from './repositories/typeorm-resumes-repository'
 import { TypeOrmService } from './typeorm.service'
@@ -20,7 +19,7 @@ import { TypeOrmService } from './typeorm.service'
         return await dataSource.initialize()
       },
     }),
-    TypeOrmModule.forFeature([TypeOrmDocument, TypeOrmResume]),
+    TypeOrmModule.forFeature([TypeOrmResume]),
   ],
   providers: [
     TypeOrmService,

@@ -6,8 +6,9 @@ import { DomainEvents } from '@/core/events/domain-events'
 import { getDataSourceOptions } from '@/infra/database/data-source'
 import { envSchema } from '@/infra/env/env'
 
+process.env.NODE_ENV = 'test'
 process.env.DATABASE_SCHEMA = randomUUID()
-process.env.SUPABASE_BUCKET_NAME = 'documents-test'
+process.env.SUPABASE_BUCKET_NAME = 'resumes-test'
 
 const env = envSchema.parse(process.env)
 

@@ -17,11 +17,11 @@ async function bootstrap() {
     transport: Transport.KAFKA,
     options: {
       client: {
-        clientId: 'documents',
+        clientId: 'resumes',
         brokers: [kafkaBroker],
       },
       consumer: {
-        groupId: 'documents-consumer',
+        groupId: 'resumes-consumer',
       },
     },
   }
@@ -33,7 +33,7 @@ async function bootstrap() {
 
   await app.listen()
 
-  logger.log('Documents microservice started successfully')
+  logger.log('Resumes microservice started successfully')
 }
 
 bootstrap().catch((error) => {

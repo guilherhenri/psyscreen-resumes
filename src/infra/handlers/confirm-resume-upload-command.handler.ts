@@ -33,7 +33,7 @@ export class ConfirmResumeUploadCommandHandler {
     this.confirmResumeUpload = confirmResumeUpload
   }
 
-  @MessagePattern('documents.command.confirm_upload')
+  @MessagePattern('resumes.command.confirm_upload')
   async handle(
     @Payload() command: ConfirmResumeUploadCommand
   ): Promise<ConfirmResumeUploadCommandHandlerResponse> {

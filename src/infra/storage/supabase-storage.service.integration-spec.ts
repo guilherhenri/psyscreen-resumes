@@ -27,7 +27,7 @@ describe('SupabaseStorageService (Integration)', () => {
   describe('generatePresignedUrl', () => {
     it('should generate presigned URL for valid file type', async () => {
       const result = await uploader.generatePresignedUrl({
-        fileName: 'test-document.pdf',
+        fileName: 'test-resume.pdf',
         fileType: 'application/pdf',
         userId: 'test-user',
       })
@@ -43,9 +43,9 @@ describe('SupabaseStorageService (Integration)', () => {
       })
     })
 
-    it('should generate presigned URL for Word document', async () => {
+    it('should generate presigned URL for Word resume', async () => {
       const result = await uploader.generatePresignedUrl({
-        fileName: 'test-document.docx',
+        fileName: 'test-resume.docx',
         fileType:
           'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         userId: 'test-user',
@@ -81,7 +81,7 @@ describe('SupabaseStorageService (Integration)', () => {
 
   describe('confirmUpload', () => {
     it('should throw error when confirming non-existent file', async () => {
-      const nonExistentFilePath = 'test-user/non-existent-file-id-document.pdf'
+      const nonExistentFilePath = 'test-user/non-existent-file-id-resume.pdf'
 
       await expect(uploader.confirmUpload(nonExistentFilePath)).rejects.toThrow(
         'File not found in storage'
@@ -91,7 +91,7 @@ describe('SupabaseStorageService (Integration)', () => {
 
   describe('getPublicUrl', () => {
     it('should return public URL for any file path', async () => {
-      const filePath = 'test-user/some-file-id-document.pdf'
+      const filePath = 'test-user/some-file-id-resume.pdf'
 
       const publicUrl = await uploader.getPublicUrl(filePath)
 
