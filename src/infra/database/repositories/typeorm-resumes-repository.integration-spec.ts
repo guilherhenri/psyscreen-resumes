@@ -27,6 +27,10 @@ describe('TypeOrmResumesRepository (Integration)', () => {
     await resumesRepository.clear()
   })
 
+  afterAll(async () => {
+    await typeormService.destroy()
+  })
+
   it('should create a resume', async () => {
     const resume = Resume.create({
       originalName: 'test-resume.pdf',

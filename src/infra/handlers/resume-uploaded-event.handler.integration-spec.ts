@@ -62,7 +62,7 @@ describe('ResumeUploadedEventHandler (Integration)', () => {
   })
 
   afterAll(async () => {
-    await client.close()
+    await Promise.all([client.close(), typeorm.destroy()])
     await app.close()
 
     if (kafkaContainer) {

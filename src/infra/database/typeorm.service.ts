@@ -10,7 +10,7 @@ import {
 @Injectable()
 export class TypeOrmService implements Pick<
   DataSource,
-  'getRepository' | 'query' | 'runMigrations'
+  'getRepository' | 'query' | 'runMigrations' | 'destroy'
 > {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
@@ -26,5 +26,9 @@ export class TypeOrmService implements Pick<
 
   async runMigrations() {
     return this.dataSource.runMigrations()
+  }
+
+  async destroy() {
+    return this.dataSource.destroy()
   }
 }
