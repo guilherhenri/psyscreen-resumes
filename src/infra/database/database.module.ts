@@ -2,10 +2,10 @@ import { Module } from '@nestjs/common'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { DataSource, type DataSourceOptions } from 'typeorm'
 
-import { DocumentsRepository } from '@/domain/application/repositories/documents-repository'
+import { ResumesRepository } from '@/domain/application/repositories/resumes-repository'
 
 import { getDataSourceOptions } from './data-source'
-import { TypeOrmDocumentsRepository } from './repositories/typeorm-documents-repository'
+import { TypeOrmResumesRepository } from './repositories/typeorm-resumes-repository'
 import { TypeOrmService } from './typeorm.service'
 
 @Module({
@@ -22,10 +22,10 @@ import { TypeOrmService } from './typeorm.service'
   providers: [
     TypeOrmService,
     {
-      provide: DocumentsRepository,
-      useClass: TypeOrmDocumentsRepository,
+      provide: ResumesRepository,
+      useClass: TypeOrmResumesRepository,
     },
   ],
-  exports: [TypeOrmService, DocumentsRepository],
+  exports: [TypeOrmService, ResumesRepository],
 })
 export class DatabaseModule {}
