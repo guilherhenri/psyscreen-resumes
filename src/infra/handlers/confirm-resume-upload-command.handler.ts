@@ -27,11 +27,7 @@ export type ConfirmResumeUploadCommandHandlerResponse =
 
 @Controller()
 export class ConfirmResumeUploadCommandHandler {
-  private readonly confirmResumeUpload: ConfirmResumeUpload
-
-  constructor(confirmResumeUpload: ConfirmResumeUpload) {
-    this.confirmResumeUpload = confirmResumeUpload
-  }
+  constructor(private readonly confirmResumeUpload: ConfirmResumeUpload) {}
 
   @MessagePattern('resumes.command.confirm_upload')
   async handle(
