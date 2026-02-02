@@ -17,21 +17,15 @@ export const getDataSourceOptions = (): DataSourceOptions => {
     migrations: [__dirname + '/migrations/**/*{.js,.ts}'],
     migrationsRun: false,
     synchronize: false,
-
-    // Connection pool optimizations
     extra: {
-      max: 10, // Maximum number of connections in pool
-      min: 2, // Minimum number of connections in pool
-      idleTimeoutMillis: 30000, // Close idle connections after 30s
-      connectionTimeoutMillis: 30000, // Connection timeout
-      statement_timeout: 30000, // Query timeout
-      query_timeout: 30000, // Query timeout
+      max: 10,
+      min: 2,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 30000,
+      statement_timeout: 30000,
+      query_timeout: 30000,
     },
-
-    // Logging configuration
     logging: env.NODE_ENV === 'development' ? true : false,
-
-    // SSL configuration for production
     ssl: env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
   }
 }

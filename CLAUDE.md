@@ -16,9 +16,9 @@ pnpm lint                   # Fix linting issues
 pnpm build                  # Build for production
 
 # Database
-pnpm migration:generate     # Create new migration
-pnpm migration:run:dev      # Run migrations (dev)
-pnpm migration:run:prod     # Run migrations (prod)
+pnpm migration:generate MigrationName     # Create new migration (after entity changes)
+pnpm migration:run:dev                   # Run migrations (dev)
+pnpm migration:run:prod                  # Run migrations (prod)
 
 # Production
 pnpm start:prod             # Start production server
@@ -57,6 +57,13 @@ Event-driven microservice that handles resume processing workflows - upload conf
 ## How to Work With It
 
 ### Common Workflows
+
+**Adding Database Migration**:
+
+1. Modify TypeORM entity in `src/infra/database/entities/`
+2. Run: `pnpm migration:generate MigrationName` (preferível, evitar manual quando necessário)
+3. Review generated migration in `src/infra/database/migrations/`
+4. Run: `pnpm migration:run:dev` to apply
 
 **Adding New Use Case**:
 
@@ -137,6 +144,12 @@ export class TypeORMResumesRepository implements ResumesRepository {
 ❌ **NEVER**: Mix infrastructure concerns in domain events
 ✅ **ALWAYS**: Keep events pure domain objects
 
+❌ **NEVER**: Create migration files manually without justification
+✅ **ALWAYS**: Prefer `pnpm migration:generate MigrationName` after entity changes
+
+❌ **NEVER**: Run migration:generate without MigrationName parameter
+✅ **ALWAYS**: Provide descriptive migration name (PascalCase)
+
 ## Layer-Specific Rules
 
 For detailed patterns, see:
@@ -147,4 +160,4 @@ For detailed patterns, see:
 
 ---
 
-Last updated: 2026-02-01
+Last updated: 2026-02-02
