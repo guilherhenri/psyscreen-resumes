@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
 import { NestFactory } from '@nestjs/core'
 import {
   type KafkaOptions,
@@ -11,27 +12,29 @@ import { AppModule } from './app.module'
 const logger = new Logger('Bootstrap')
 
 async function bootstrap() {
-  const kafkaBroker = process.env.KAFKA_BROKER ?? 'localhost:9092'
+  const app = await NestFactory.create(AppModule)
+  const configService = app.get(ConfigService)
 
   const kafkaOptions: KafkaOptions = {
     transport: Transport.KAFKA,
     options: {
       client: {
-        clientId: 'resumes',
-        brokers: [kafkaBroker],
+        clientId: configService.get('KAFKA_CLIENT_ID', 'resumes'),
+        brokers: [configService.get('KAFKA_BROKER', 'localhost:9092')],
       },
       consumer: {
-        groupId: 'resumes-consumer',
+        groupId: configService.get('KAFKA_CONSUMER_GROUP', 'resumes-consumer'),
       },
     },
   }
 
-  const app = await NestFactory.createMicroservice<MicroserviceOptions>(
-    AppModule,
-    kafkaOptions
-  )
+  const microservice =
+    await NestFactory.createMicroservice<MicroserviceOptions>(
+      AppModule,
+      kafkaOptions
+    )
 
-  await app.listen()
+  await microservice.listen()
 
   logger.log('Resumes microservice started successfully')
 }
