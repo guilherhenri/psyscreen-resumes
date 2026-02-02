@@ -6,12 +6,12 @@ import { Resume } from '@/domain/enterprise/entities/resume'
 import { DatabaseModule } from '@/infra/database/database.module'
 import { TypeOrmService } from '@/infra/database/typeorm.service'
 
-import { Document as TypeOrmDocument } from '../entities/document.entity'
+import { Resume as TypeOrmResume } from '../entities/resume.entity'
 
 describe('TypeOrmResumesRepository (Integration)', () => {
   let repository: ResumesRepository
   let typeormService: TypeOrmService
-  let documentsRepository: Repository<TypeOrmDocument>
+  let resumesRepository: Repository<TypeOrmResume>
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -20,11 +20,11 @@ describe('TypeOrmResumesRepository (Integration)', () => {
 
     typeormService = moduleRef.get(TypeOrmService)
     repository = moduleRef.get<ResumesRepository>(ResumesRepository)
-    documentsRepository = typeormService.getRepository(TypeOrmDocument)
+    resumesRepository = typeormService.getRepository(TypeOrmResume)
   })
 
   beforeEach(async () => {
-    await documentsRepository.clear()
+    await resumesRepository.clear()
   })
 
   it('should create a resume', async () => {
@@ -36,13 +36,13 @@ describe('TypeOrmResumesRepository (Integration)', () => {
 
     await repository.create(resume)
 
-    const savedResume = await documentsRepository.find({
+    const savedResume = await resumesRepository.find({
       where: { id: resume.id.toString() },
     })
 
     expect(savedResume).toHaveLength(1)
-    expect(savedResume[0].title).toBe('test-resume.pdf')
-    expect(savedResume[0].rawText).toBe('Sample resume text content')
+    expect(savedResume[0].originalName).toBe('test-resume.pdf')
+    expect(savedResume[0].extractedText).toBe('Sample resume text content')
     expect(savedResume[0].url).toBe('https://example.com/resume.pdf')
   })
 
@@ -75,13 +75,13 @@ describe('TypeOrmResumesRepository (Integration)', () => {
     await repository.create(resume1)
     await repository.create(resume2)
 
-    const savedResumes = await documentsRepository.find({
-      order: { title: 'ASC' },
+    const savedResumes = await resumesRepository.find({
+      order: { originalName: 'ASC' },
     })
 
     expect(savedResumes).toHaveLength(2)
-    expect(savedResumes[0].title).toBe('resume1.pdf')
-    expect(savedResumes[1].title).toBe('resume2.pdf')
+    expect(savedResumes[0].originalName).toBe('resume1.pdf')
+    expect(savedResumes[1].originalName).toBe('resume2.pdf')
   })
 
   it('should create resume with auto-generated ID', async () => {
@@ -93,12 +93,12 @@ describe('TypeOrmResumesRepository (Integration)', () => {
 
     await repository.create(resume)
 
-    const savedResume = await documentsRepository.find({
-      where: { title: 'auto-generated-resume.pdf' },
+    const savedResume = await resumesRepository.find({
+      where: { originalName: 'auto-generated-resume.pdf' },
     })
 
     expect(savedResume).toHaveLength(1)
     expect(savedResume[0].id).toBeTruthy()
-    expect(savedResume[0].title).toBe('auto-generated-resume.pdf')
+    expect(savedResume[0].originalName).toBe('auto-generated-resume.pdf')
   })
 })

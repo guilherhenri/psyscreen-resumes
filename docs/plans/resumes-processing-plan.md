@@ -1,10 +1,10 @@
-# Plano de Implementação - Documents Processing Service
+# Plano de Implementação - Resumes Processing Service
 
 ## 1. Entendimento do Requisito
 
-- **Resumo**: Implementar um microsserviço de processamento de documentos com upload direto para storage via presigned URLs, extração automática de texto e armazenamento estruturado de metadados usando arquitetura event-driven com Kafka.
+- **Resumo**: Implementar um microsserviço de processamento de currículos com upload direto para storage via presigned URLs, extração automática de texto e armazenamento estruturado de metadados usando arquitetura event-driven com Kafka.
 - **Objetivos técnicos**: Escalabilidade via upload direto, processamento assíncrono, segurança via URLs temporárias, DDD com eventos de domínio.
-- **Objetivos de negócio**: Reduzir carga no backend durante uploads, processar documentos automaticamente, manter auditoria completa.
+- **Objetivos de negócio**: Reduzir carga no backend durante uploads, processar currículos automaticamente, manter auditoria completa.
 - **Requisitos não-funcionais**:
   - Performance: Upload direto sem bottleneck, processamento < 30s
   - Segurança: URLs temporárias de 15min, bucket privado
@@ -16,13 +16,13 @@
 ## 2. Análise do Codebase Atual
 
 - **Arquivos afetados**:
-  - `src/domain/enterprise/entities/document.ts`
-  - `src/domain/application/use-cases/generate-presigned-url.ts`
-  - `src/domain/application/use-cases/confirm-upload.ts`
-  - `src/domain/application/use-cases/extract-document-text.ts`
+  - `src/domain/enterprise/entities/resume.ts`
+  - `src/domain/application/use-cases/generate-resume-presigned-url.ts`
+  - `src/domain/application/use-cases/confirm-resume-upload.ts`
+  - `src/domain/application/use-cases/extract-resume-text.ts`
   - `src/infra/storage/supabase-storage.service.ts`
-  - `src/infra/handlers/document-uploaded-event.handler.ts`
-  - `src/infra/database/repositories/typeorm-documents-repository.ts`
+  - `src/infra/handlers/resume-uploaded-event.handler.ts`
+  - `src/infra/database/repositories/typeorm-resumes-repository.ts`
   - `src/infra/database/entities/document.entity.ts`
 
 - **Padrões de arquitetura usados**:

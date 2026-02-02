@@ -1,6 +1,6 @@
-# @psyscreen/documents
+# @psyscreen/resumes
 
-> Event-driven documents microservice built with NestJS, Kafka, and PostgreSQL
+> Event-driven resumes microservice built with NestJS, Kafka, and PostgreSQL
 > Stack: NestJS | TypeScript | PostgreSQL | Kafka | Supabase | Jest
 
 ## Quick Reference
@@ -40,7 +40,7 @@ src/
 
 ## What This Project Does
 
-Event-driven microservice that handles document processing workflows - upload confirmation, text extraction, and storage management through Kafka events and PostgreSQL persistence.
+Event-driven microservice that handles resume processing workflows - upload confirmation, text extraction, and storage management through Kafka events and PostgreSQL persistence.
 
 ## Why It's Built This Way
 
@@ -91,14 +91,14 @@ export type Either<error, success> = Failure<error> | Success<success>
 
 // Use in use cases
 return left(new UploadNotFoundError()) // Error case
-return right(document) // Success case
+return right(resume) // Success case
 ```
 
 **Domain Events**:
 
 ```typescript
-// From src/domain/enterprise/events/document-text-extracted.ts
-export class DocumentTextExtracted extends DomainEvent {
+// From src/domain/enterprise/events/resume-text-extracted.ts
+export class ResumeTextExtracted extends DomainEvent {
   public readonly occurredAt: Date
   public readonly aggregateId: string
   public readonly text: string
@@ -109,13 +109,13 @@ export class DocumentTextExtracted extends DomainEvent {
 
 ```typescript
 // Interface in domain layer
-export interface DocumentsRepository {
-  findById(id: string): Promise<Optional<Document>>
-  save(document: Document): Promise<Either<UseCaseError, void>>
+export interface ResumesRepository {
+  findById(id: string): Promise<Optional<Resume>>
+  save(resume: Resume): Promise<Either<UseCaseError, void>>
 }
 
 // Implementation in infrastructure
-export class TypeORMDocumentsRepository implements DocumentsRepository {
+export class TypeORMResumesRepository implements ResumesRepository {
   // TypeORM specific implementation
 }
 ```

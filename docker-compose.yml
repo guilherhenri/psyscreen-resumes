@@ -1,9 +1,9 @@
-name: psyscreen-documents
+name: psyscreen-resumes
 
 services:
-  documents-pg:
+  resumes-pg:
     image: postgres:17-alpine
-    container_name: documents-pg
+    container_name: resumes-pg
     env_file:
       - .env
     environment:
@@ -20,23 +20,23 @@ services:
       retries: 5
       start_period: 5s
 
-  documents-zookeeper:
+  resumes-zookeeper:
     image: confluentinc/cp-zookeeper:7.6.0
-    container_name: documents-zookeeper
+    container_name: resumes-zookeeper
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
 
-  documents-kafka:
+  resumes-kafka:
     image: confluentinc/cp-kafka:7.6.0
-    container_name: documents-kafka
+    container_name: resumes-kafka
     ports:
       - '9092:9092'
     depends_on:
-      - documents-zookeeper
+      - resumes-zookeeper
     environment:
       KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: 'documents-zookeeper:2181'
+      KAFKA_ZOOKEEPER_CONNECT: 'resumes-zookeeper:2181'
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1

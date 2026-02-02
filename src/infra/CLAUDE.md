@@ -18,16 +18,17 @@ It does NOT handle business logic or domain rules.
 
 When working in this module, implement domain interfaces using TypeORM and handle persistence details.
 
-Example from `src/infra/database/repositories/typeorm-documents-repository.ts`:
+Example from `src/infra/database/repositories/typeorm-resumes-repository.ts`:
+
 ```typescript
-export class TypeORMDocumentsRepository implements DocumentsRepository {
+export class TypeORMResumesRepository implements ResumesRepository {
   constructor(
     @InjectRepository(DocumentEntity)
     private readonly repository: Repository<DocumentEntity>,
-    private readonly mapper: TypeORMDocumentMapper,
+    private readonly mapper: TypeORMResumeMapper
   ) {}
 
-  async findById(id: string): Promise<Optional<Document>> {
+  async create(resume: Resume): Promise<void> {
     const documentEntity = await this.repository.findOne({
       where: { id },
     })
@@ -46,16 +47,17 @@ export class TypeORMDocumentsRepository implements DocumentsRepository {
 All handlers must implement proper error handling and use Either pattern for responses.
 
 Example from `src/infra/handlers/document-uploaded-event.handler.ts`:
+
 ```typescript
 export class DocumentUploadedEventHandler {
   constructor(
-    private readonly extractDocumentTextUseCase: ExtractDocumentTextUseCase,
+    private readonly extractDocumentTextUseCase: ExtractDocumentTextUseCase
   ) {}
 
   @EventPattern('document.uploaded')
   async handle(
     @Payload() event: DocumentUploadedEvent,
-    @Ctx() context: KafkaContext,
+    @Ctx() context: KafkaContext
   ): Promise<void> {
     const result = await this.extractDocumentTextUseCase.execute({
       filePath: event.filePath,
@@ -74,6 +76,7 @@ export class DocumentUploadedEventHandler {
 Always separate domain entities from persistence entities using mappers.
 
 Example from `src/infra/database/mappers/typeorm-document-mapper.ts`:
+
 ```typescript
 export class TypeORMDocumentMapper {
   static toDomain(raw: DocumentEntity): Document {
@@ -82,7 +85,7 @@ export class TypeORMDocumentMapper {
         filePath: raw.filePath,
         status: DocumentStatus[raw.status],
       },
-      new UniqueEntityID(raw.id),
+      new UniqueEntityID(raw.id)
     )
   }
 
@@ -122,12 +125,14 @@ Claude may forget to handle Kafka errors properly - always check Either results 
 
 ## Dependencies
 
-**Uses**: 
+**Uses**:
+
 - `src/domain` (interfaces to implement)
 - TypeORM, Supabase, Kafka (external services)
 - NestJS decorators and modules
 
-**Used by**: 
+**Used by**:
+
 - `src/infra/main.ts` (application bootstrap)
 - `test/` (integration tests)
 

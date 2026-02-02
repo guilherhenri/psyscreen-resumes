@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Defines business logic and rules for document processing - completely independent of technical implementation details.
+Defines business logic and rules for resume processing - completely independent of technical implementation details.
 
 ## Scope
 
@@ -19,23 +19,24 @@ It does NOT handle database operations, HTTP requests, or external integrations.
 When working in this module, always return Either<error, success> and keep business logic pure.
 
 Example from `src/domain/application/use-cases/confirm-upload.ts`:
+
 ```typescript
-export class ConfirmUploadUseCase {
+export class ConfirmResumeUploadUseCase {
   constructor(
-    private documentsRepository: DocumentsRepository,
+    private resumesRepository: ResumesRepository,
     private eventPublisher: EventPublisher
   ) {}
 
   async execute({
     filePath,
-  }: ConfirmUploadUseCaseRequest): Promise<ConfirmUploadUseCaseResponse> {
-    const document = Document.create({
+  }: ConfirmResumeUploadUseCaseRequest): Promise<ConfirmResumeUploadUseCaseResponse> {
+    const resume = Resume.create({
       filePath,
-      status: DocumentStatus.PROCESSING,
+      status: ResumeStatus.PROCESSING,
     })
 
-    await this.documentsRepository.save(document)
-    await this.eventPublisher.publishEvents(document)
+    await this.resumesRepository.save(resume)
+    await this.eventPublisher.publishEvents(resume)
 
     return right({})
   }
@@ -46,30 +47,31 @@ export class ConfirmUploadUseCase {
 
 All entities must extend Entity base class and use DomainEvent system.
 
-Example from `src/domain/enterprise/entities/document.ts`:
+Example from `src/domain/enterprise/entities/resume.ts`:
+
 ```typescript
-export class Document extends AggregateRoot<DocumentProps> {
+export class Resume extends AggregateRoot<ResumeProps> {
   get filePath(): string {
     return this.props.filePath
   }
 
-  get status(): DocumentStatus {
+  get status(): ResumeStatus {
     return this.props.status
   }
 
   public static create(
-    props: Optional<DocumentProps, 'status'>,
-    id?: UniqueEntityID,
-  ): Document {
-    const document = new Document(
+    props: Optional<ResumeProps, 'status'>,
+    id?: UniqueEntityID
+  ): Resume {
+    const resume = new Resume(
       {
         ...props,
-        status: props.status ?? DocumentStatus.PROCESSING,
+        status: props.status ?? ResumeStatus.PROCESSING,
       },
-      id,
+      id
     )
 
-    return document
+    return resume
   }
 }
 ```
@@ -98,11 +100,13 @@ Claude sometimes creates domain entities without proper aggregate root - always 
 
 ## Dependencies
 
-**Uses**: 
+**Uses**:
+
 - `src/core` (Entity, Either, Optional, DomainEvent)
 - External domain interfaces only
 
-**Used by**: 
+**Used by**:
+
 - `src/infra` (implementations of interfaces)
 - `test` (unit and integration tests)
 
