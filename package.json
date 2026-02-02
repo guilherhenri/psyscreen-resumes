@@ -1,6 +1,6 @@
 {
-  "name": "@psyscreen/documents",
-  "description": "Event-driven documents microservice built with NestJS, Kafka, and PostgreSQL",
+  "name": "@psyscreen/resumes",
+  "description": "Event-driven resumes microservice built with NestJS, Kafka, and PostgreSQL",
   "main": "index.js",
   "scripts": {
     "build": "nest build",
