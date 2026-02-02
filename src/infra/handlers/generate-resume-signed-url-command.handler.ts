@@ -1,39 +1,15 @@
 import { Controller } from '@nestjs/common'
 import { MessagePattern, Payload } from '@nestjs/microservices'
+import {
+  GenerateResumeSignedUrlCodes,
+  GenerateResumeSignedUrlCommand,
+  GenerateResumeSignedUrlResult,
+  GlobalErrorCodes,
+  ResumeTopics,
+} from '@psyscreen/contracts'
 
 import { InvalidResumeTypeError } from '@/domain/application/use-cases/errors/invalid-resume-type'
 import { GenerateResumePresignedUrl } from '@/domain/application/use-cases/generate-resume-presigned-url'
-
-interface GenerateResumeSignedUrlCommand {
-  fileName: string
-  mimeType: string
-  userId: string
-}
-
-type GenerateResumeSignedUrlResponse = {
-  success: true
-  data: {
-    fileId: string
-    uploadUrl: string
-    expiresIn: number
-    method: 'PUT'
-    headers: {
-      'Content-Type': string
-    }
-  }
-}
-
-type GenerateResumeSignedUrlErrorResponse = {
-  success: false
-  error: {
-    code: 'INVALID_RESUME_TYPE' | 'UNEXPECTED_ERROR'
-    message: string
-  }
-}
-
-export type GenerateResumeSignedUrlCommandHandlerResponse =
-  | GenerateResumeSignedUrlResponse
-  | GenerateResumeSignedUrlErrorResponse
 
 @Controller()
 export class GenerateResumeSignedUrlCommandHandler {
@@ -41,10 +17,10 @@ export class GenerateResumeSignedUrlCommandHandler {
     private readonly generateResumePresignedUrl: GenerateResumePresignedUrl
   ) {}
 
-  @MessagePattern('resumes.command.generate_signed_url')
+  @MessagePattern(ResumeTopics.GENERATE_SIGNED_URL)
   async handle(
     @Payload() command: GenerateResumeSignedUrlCommand
-  ): Promise<GenerateResumeSignedUrlCommandHandlerResponse> {
+  ): Promise<GenerateResumeSignedUrlResult> {
     const { fileName, mimeType, userId } = command
 
     const result = await this.generateResumePresignedUrl.execute({
@@ -56,14 +32,14 @@ export class GenerateResumeSignedUrlCommandHandler {
     if (result.isLeft()) {
       const domainError = result.value
 
-      let code: GenerateResumeSignedUrlErrorResponse['error']['code']
+      let code: GenerateResumeSignedUrlCodes | GlobalErrorCodes.UNEXPECTED_ERROR
 
       switch (domainError.constructor) {
         case InvalidResumeTypeError:
-          code = 'INVALID_RESUME_TYPE'
+          code = GenerateResumeSignedUrlCodes.INVALID_RESUME_TYPE
           break
         default:
-          code = 'UNEXPECTED_ERROR'
+          code = GlobalErrorCodes.UNEXPECTED_ERROR
       }
 
       return {

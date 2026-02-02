@@ -1,38 +1,24 @@
 import { Controller } from '@nestjs/common'
 import { MessagePattern, Payload } from '@nestjs/microservices'
+import {
+  ConfirmResumeUploadCodes,
+  ConfirmResumeUploadCommand,
+  ConfirmResumeUploadResult,
+  GlobalErrorCodes,
+  ResumeTopics,
+} from '@psyscreen/contracts'
 
 import { ConfirmResumeUpload } from '@/domain/application/use-cases/confirm-resume-upload'
 import { UploadNotFoundError } from '@/domain/application/use-cases/errors/upload-not-found'
-
-interface ConfirmResumeUploadCommand {
-  filePath: string
-}
-
-type ConfirmResumeUploadResponse = {
-  success: true
-  data: null
-}
-
-type ConfirmResumeUploadErrorResponse = {
-  success: false
-  error: {
-    code: 'UPLOAD_NOT_FOUND' | 'UNEXPECTED_ERROR'
-    message: string
-  }
-}
-
-export type ConfirmResumeUploadCommandHandlerResponse =
-  | ConfirmResumeUploadResponse
-  | ConfirmResumeUploadErrorResponse
 
 @Controller()
 export class ConfirmResumeUploadCommandHandler {
   constructor(private readonly confirmResumeUpload: ConfirmResumeUpload) {}
 
-  @MessagePattern('resumes.command.confirm_upload')
+  @MessagePattern(ResumeTopics.CONFIRM_UPLOAD)
   async handle(
     @Payload() command: ConfirmResumeUploadCommand
-  ): Promise<ConfirmResumeUploadCommandHandlerResponse> {
+  ): Promise<ConfirmResumeUploadResult> {
     const { filePath } = command
 
     const result = await this.confirmResumeUpload.execute({
@@ -42,14 +28,14 @@ export class ConfirmResumeUploadCommandHandler {
     if (result.isLeft()) {
       const domainError = result.value
 
-      let code: ConfirmResumeUploadErrorResponse['error']['code']
+      let code: ConfirmResumeUploadCodes | GlobalErrorCodes.UNEXPECTED_ERROR
 
       switch (domainError.constructor) {
         case UploadNotFoundError:
-          code = 'UPLOAD_NOT_FOUND'
+          code = ConfirmResumeUploadCodes.UPLOAD_NOT_FOUND
           break
         default:
-          code = 'UNEXPECTED_ERROR'
+          code = GlobalErrorCodes.UNEXPECTED_ERROR
       }
 
       return {
