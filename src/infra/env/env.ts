@@ -20,6 +20,7 @@ export const envSchema = z.object({
   KAFKA_BROKER: z.string().default('localhost:9092'),
   KAFKA_CLIENT_ID: z.string().default('resumes'),
   KAFKA_CONSUMER_GROUP: z.string().default('resumes-consumer'),
+  KAFKA_RETRY_COUNT: z.coerce.number().default(8),
 })
 
 export type Env = z.infer<typeof envSchema>

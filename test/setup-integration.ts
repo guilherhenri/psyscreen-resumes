@@ -9,6 +9,7 @@ import { envSchema } from '@/infra/env/env'
 process.env.NODE_ENV = 'test'
 process.env.DATABASE_SCHEMA = randomUUID()
 process.env.SUPABASE_BUCKET_NAME = 'resumes-test'
+process.env.KAFKA_RETRY_COUNT = '0'
 
 const env = envSchema.parse(process.env)
 

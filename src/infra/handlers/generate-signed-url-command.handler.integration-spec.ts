@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common'
-import type { ClientKafka } from '@nestjs/microservices'
+import { ClientKafka } from '@nestjs/microservices'
 import { Test } from '@nestjs/testing'
 import {
   GenerateResumeSignedUrlCodes,
@@ -7,7 +7,7 @@ import {
   GenerateResumeSignedUrlResult,
   ResumeTopics,
 } from '@psyscreen/contracts'
-import { getResumesClientConfig } from '@test/config/clients.config'
+import { createResumesTestClient } from '@test/config/clients.config'
 import { getMicroserviceConfig } from '@test/config/microservice.config'
 import { kafkaSetup } from '@test/helpers/kafka-setup'
 import { TestStorageModule } from '@test/modules/test-storage.module'
@@ -27,13 +27,13 @@ describe('GenerateResumeSignedUrlCommandHandler (Integration)', () => {
     kafkaContainer = container
 
     const moduleRef = await Test.createTestingModule({
-      imports: [
-        AppModule,
-        DatabaseModule,
-        TestStorageModule,
-        getResumesClientConfig(brokers),
-      ],
-    }).compile()
+      imports: [AppModule, DatabaseModule, TestStorageModule],
+    })
+      .overrideProvider('RESUMES_SERVICE')
+      .useFactory({
+        factory: () => createResumesTestClient(brokers),
+      })
+      .compile()
 
     app = moduleRef.createNestApplication()
 

@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config'
 
 import { envSchema } from './env/env'
 import { HandlersModule } from './handlers/handlers.module'
+import { MessagingModule } from './messaging/messaging.module'
 
 @Module({
   imports: [
@@ -10,6 +11,7 @@ import { HandlersModule } from './handlers/handlers.module'
       validate: (env) => envSchema.parse(env),
       isGlobal: true,
     }),
+    MessagingModule,
     HandlersModule,
   ],
 })

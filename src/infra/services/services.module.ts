@@ -18,11 +18,6 @@ import { KafkaService } from './kafka.service'
             client: {
               clientId: configService.get('KAFKA_CLIENT_ID', 'resumes'),
               brokers: [configService.get('KAFKA_BROKER', 'localhost:9092')],
-              retry: {
-                retries: 8,
-                initialRetryTime: 300,
-                maxRetryTime: 30000,
-              },
             },
             producer: {
               allowAutoTopicCreation: false,
@@ -30,6 +25,7 @@ import { KafkaService } from './kafka.service'
               maxInFlightRequests: 5,
               createPartitioner: Partitioners.DefaultPartitioner,
             },
+            producerOnlyMode: true,
           },
         }),
       },

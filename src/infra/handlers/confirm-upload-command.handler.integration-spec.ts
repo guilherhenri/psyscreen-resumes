@@ -7,7 +7,7 @@ import {
   ConfirmResumeUploadResult,
   ResumeTopics,
 } from '@psyscreen/contracts'
-import { getResumesClientConfig } from '@test/config/clients.config'
+import { createResumesTestClient } from '@test/config/clients.config'
 import { getMicroserviceConfig } from '@test/config/microservice.config'
 import { kafkaSetup } from '@test/helpers/kafka-setup'
 import { UploadFile } from '@test/helpers/upload-file'
@@ -29,14 +29,14 @@ describe('ConfirmResumeUploadCommandHandler (Integration)', () => {
     kafkaContainer = container
 
     const moduleRef = await Test.createTestingModule({
-      imports: [
-        AppModule,
-        DatabaseModule,
-        TestStorageModule,
-        getResumesClientConfig(brokers),
-      ],
+      imports: [AppModule, DatabaseModule, TestStorageModule],
       providers: [UploadFile],
-    }).compile()
+    })
+      .overrideProvider('RESUMES_SERVICE')
+      .useFactory({
+        factory: () => createResumesTestClient(brokers),
+      })
+      .compile()
 
     app = moduleRef.createNestApplication()
 
