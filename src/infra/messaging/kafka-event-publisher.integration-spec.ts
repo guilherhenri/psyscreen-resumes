@@ -2,6 +2,7 @@ import { ConfigModule } from '@nestjs/config'
 import { Test } from '@nestjs/testing'
 import { kafkaSetup } from '@test/helpers/kafka-setup'
 import type { StartedRedpandaContainer } from '@testcontainers/redpanda'
+import { Kafka } from 'kafkajs'
 
 import { UniqueEntityID } from '@/core/entities/unique-entity-id'
 import type { DomainEvent } from '@/core/events/domain-event'
@@ -36,12 +37,29 @@ function createMockEvent({
 describe('KafkaEventPublisher (Integration)', () => {
   let kafkaEventPublisher: KafkaEventPublisher
   let container: StartedRedpandaContainer
+  let kafkaBroker: string
 
   beforeAll(async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {})
 
     const kafka = await kafkaSetup()
     container = kafka.container
+    kafkaBroker = kafka.brokers[0]
+
+    const admin = new Kafka({
+      clientId: 'kafka-event-publisher-admin',
+      brokers: [kafkaBroker],
+    }).admin()
+
+    await admin.connect()
+    await admin.createTopics({
+      topics: [
+        { topic: 'resumes.event.text_extracted' },
+        { topic: 'resumes.event.unknown' },
+        { topic: 'resumes.event.unknown_domain' },
+      ],
+    })
+    await admin.disconnect()
 
     const moduleRef = await Test.createTestingModule({
       imports: [
@@ -49,7 +67,7 @@ describe('KafkaEventPublisher (Integration)', () => {
           validate: (env) =>
             envSchema.parse({
               ...env,
-              KAFKA_BROKER: kafka.brokers[0],
+              KAFKA_BROKER: kafkaBroker,
               KAFKA_CLIENT_ID: 'test-documents',
               KAFKA_RETRY_COUNT: 0,
             }),
@@ -167,7 +185,7 @@ describe('KafkaEventPublisher (Integration)', () => {
         }
       ).getTopicName(mockEvent)
 
-      expect(topicName).toBe('domain.events.unknown-domain')
+      expect(topicName).toBe('resumes.event.unknown_domain')
     })
   })
 

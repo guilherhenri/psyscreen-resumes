@@ -19,17 +19,27 @@ export class KafkaEventPublisher implements EventPublisher {
   async publishBatch(events: DomainEvent[]): Promise<void> {
     if (events.length === 0) return
 
-    events.forEach((event) => {
-      const topic = this.getTopicName(event)
-      const payload = {
-        eventType: event.constructor.name,
-        occurredAt: event.occurredAt || new Date(),
-        aggregateId: event.getAggregateId().toString(),
-        payload: this.serializeEvent(event),
-      }
+    await Promise.all(
+      events.map((event) => {
+        const topic = this.getTopicName(event)
+        const aggregateId = event.getAggregateId().toString()
+        const payload = {
+          eventType: event.constructor.name,
+          occurredAt: event.occurredAt || new Date(),
+          aggregateId,
+          payload: this.serializeEvent(event),
+        }
 
-      this.kafkaService.emit(topic, payload)
-    })
+        return this.kafkaService.emit(topic, {
+          key: aggregateId,
+          value: payload,
+          headers: {
+            eventType: event.constructor.name,
+            aggregateId,
+          },
+        })
+      })
+    )
   }
 
   private getTopicName(event: DomainEvent): string {
@@ -42,21 +52,20 @@ export class KafkaEventPublisher implements EventPublisher {
     const dynamicTopic = eventName
       .replace(/Event$/, '')
       .replace(/([A-Z])/g, (match, p1, offset) =>
-        offset > 0 ? `-${match.toLowerCase()}` : match.toLowerCase()
+        offset > 0 ? `_${match.toLowerCase()}` : match.toLowerCase()
       )
 
     console.warn(
       `Event ${eventName} not found in static mapping. Using dynamic topic: ${dynamicTopic}. Consider adding to EVENT_TO_TOPIC mapping.`
     )
 
-    return `domain.events.${dynamicTopic}`
+    return `resumes.event.${dynamicTopic}`
   }
 
   private serializeEvent(event: DomainEvent): Record<string, unknown> {
     const serialized: Record<string, unknown> = {}
 
     for (const key in event) {
-      // Pular propriedades que não devem ser serializadas
       if (
         key === 'occurredAt' ||
         key === 'constructor' ||
@@ -78,7 +87,6 @@ export class KafkaEventPublisher implements EventPublisher {
         const obj = value as Record<string, unknown>
         const idValue = obj.id
 
-        // Se o id tem método toString, usar ele
         const serializedId =
           typeof idValue === 'object' &&
           idValue !== null &&
@@ -86,12 +94,11 @@ export class KafkaEventPublisher implements EventPublisher {
             ? String(idValue)
             : String(idValue)
 
-        // Criar cópia do objeto sem o id original e adicionar o id serializado
         const { id: _originalId, ...objWithoutId } = obj as Record<
           string,
           unknown
         >
-        void _originalId // Marcar como intencionalmente não usado
+        void _originalId
         serialized[key] = {
           id: serializedId,
           ...objWithoutId,

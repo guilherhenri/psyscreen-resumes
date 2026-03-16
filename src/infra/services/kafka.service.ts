@@ -5,6 +5,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common'
 import { ClientKafka } from '@nestjs/microservices'
+import { firstValueFrom } from 'rxjs'
 
 @Injectable()
 export class KafkaService implements OnModuleInit, OnModuleDestroy {
@@ -14,8 +15,11 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
     this.kafka.subscribeToResponseOf(topic)
   }
 
-  emit<TPayload = unknown>(topic: string, payload: TPayload): void {
-    this.kafka.emit(topic, payload)
+  async emit<TPayload = unknown>(
+    topic: string,
+    payload: TPayload
+  ): Promise<void> {
+    await firstValueFrom(this.kafka.emit(topic, payload))
   }
 
   async onModuleInit() {

@@ -22,6 +22,6 @@ export class TypeOrmResumesRepository implements ResumesRepository {
 
     await this.resumesRepository.save(typeOrmResume)
 
-    DomainEvents.dispatchEventsForAggregate(resume.id)
+    await DomainEvents.dispatchEventsForAggregate(resume.id)
   }
 }
