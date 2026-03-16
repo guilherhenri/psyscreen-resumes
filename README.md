@@ -32,8 +32,8 @@ All commands should be executed from the **root directory** of the project.
 **1. Clone the Repository**
 
 ```bash
-git clone https://github.com/guilherhenri/psyscreen-resumes.git
-cd psyscreen-resumes
+git clone https://github.com/guilherhenri/psyscreen.git
+cd psyscreen/services/resumes
 ```
 
 **2. Set Up Environment Variables**
@@ -123,6 +123,12 @@ The service listens to the following Kafka topics:
 | `resumes.command.confirm_upload`      | `confirm-resume-upload-command.handler`      | Confirm resume upload          |
 | `resumes.event.resume_uploaded`       | `resume-uploaded-event.handler`              | Process uploaded resumes       |
 
+The service also publishes:
+
+| Topic                          | Description                              |
+| ------------------------------ | ---------------------------------------- |
+| `resumes.event.text_extracted` | Resume text extracted payload (contract) |
+
 **Consumer Group:** `resumes-consumer`
 
 ---
@@ -203,7 +209,7 @@ Using Supabase for resume storage provides:
 **Office Text Extractor**  
 Automated text extraction from uploaded resumes:
 
-- Supports multiple formats (PDF, DOCX, TXT, etc.)
+- Supports PDF/DOC/DOCX
 - Asynchronous processing via Kafka events
 - Error handling for unsupported file types
 
