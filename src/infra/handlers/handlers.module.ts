@@ -6,13 +6,14 @@ import { GenerateResumePresignedUrl } from '@/domain/application/use-cases/gener
 
 import { DatabaseModule } from '../database/database.module'
 import { ExtractionModule } from '../extraction/extraction.module'
+import { ServicesModule } from '../services/services.module'
 import { StorageModule } from '../storage/storage.module'
 import { ConfirmResumeUploadCommandHandler } from './confirm-resume-upload-command.handler'
 import { GenerateResumeSignedUrlCommandHandler } from './generate-resume-signed-url-command.handler'
 import { ResumeUploadedEventHandler } from './resume-uploaded-event.handler'
 
 @Module({
-  imports: [ExtractionModule, StorageModule, DatabaseModule],
+  imports: [ExtractionModule, StorageModule, DatabaseModule, ServicesModule],
   controllers: [
     ResumeUploadedEventHandler,
     GenerateResumeSignedUrlCommandHandler,
