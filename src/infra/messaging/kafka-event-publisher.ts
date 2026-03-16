@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common'
-
+import type { ResumeTextExtractedEvent as ResumeTextExtractedPayload } from '@psyscreen/contracts'
 import { ResumeTopics } from '@psyscreen/contracts'
 
 import { DomainEvent } from '@/core/events/domain-event'
 import { EventPublisher } from '@/core/ports/event-publisher'
+import type { ResumeTextExtractedEvent } from '@/domain/enterprise/events/resume-text-extracted'
 import { KafkaService } from '@/infra/services/kafka.service'
 
 const EVENT_TO_TOPIC: Record<string, string> = {
@@ -29,7 +30,7 @@ export class KafkaEventPublisher implements EventPublisher {
           eventType: event.constructor.name,
           occurredAt: event.occurredAt || new Date(),
           aggregateId,
-          payload: this.serializeEvent(event),
+          payload: this.buildPayload(event),
         }
 
         return this.kafkaService.emit(topic, {
@@ -62,6 +63,25 @@ export class KafkaEventPublisher implements EventPublisher {
     )
 
     return `resumes.event.${dynamicTopic}`
+  }
+
+  private buildPayload(
+    event: DomainEvent
+  ): ResumeTextExtractedPayload | Record<string, unknown> {
+    if (event.constructor.name === 'ResumeTextExtractedEvent') {
+      const resumeEvent = event as ResumeTextExtractedEvent
+      const resume = resumeEvent.resume
+
+      const payload: ResumeTextExtractedPayload = {
+        documentId: resume.id.toString(),
+        rawText: resume.extractedText,
+        fileName: resume.originalName,
+      }
+
+      return payload
+    }
+
+    return this.serializeEvent(event)
   }
 
   private serializeEvent(event: DomainEvent): Record<string, unknown> {

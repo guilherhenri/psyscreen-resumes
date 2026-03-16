@@ -6,14 +6,19 @@ import {
   ConfirmResumeUploadResult,
   GlobalErrorCodes,
   ResumeTopics,
+  type ResumeUploadedEvent,
 } from '@psyscreen/contracts'
 
 import { ConfirmResumeUpload } from '@/domain/application/use-cases/confirm-resume-upload'
 import { UploadNotFoundError } from '@/domain/application/use-cases/errors/upload-not-found'
+import { KafkaService } from '@/infra/services/kafka.service'
 
 @Controller()
 export class ConfirmResumeUploadCommandHandler {
-  constructor(private readonly confirmResumeUpload: ConfirmResumeUpload) {}
+  constructor(
+    private readonly confirmResumeUpload: ConfirmResumeUpload,
+    private readonly kafkaService: KafkaService
+  ) {}
 
   @MessagePattern(ResumeTopics.CONFIRM_UPLOAD)
   async handle(
@@ -46,6 +51,13 @@ export class ConfirmResumeUploadCommandHandler {
         },
       }
     }
+
+    await this.kafkaService.emit<ResumeUploadedEvent>(
+      ResumeTopics.RESUME_UPLOADED,
+      {
+        filePath,
+      }
+    )
 
     return {
       success: true,
