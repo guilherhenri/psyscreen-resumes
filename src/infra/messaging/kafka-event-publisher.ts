@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common'
 
+import { ResumeTopics } from '@psyscreen/contracts'
+
 import { DomainEvent } from '@/core/events/domain-event'
 import { EventPublisher } from '@/core/ports/event-publisher'
 import { KafkaService } from '@/infra/services/kafka.service'
 
 const EVENT_TO_TOPIC: Record<string, string> = {
-  ResumeTextExtractedEvent: 'resumes.event.text_extracted',
+  ResumeTextExtractedEvent: ResumeTopics.RESUME_TEXT_EXTRACTED,
 }
 
 @Injectable()

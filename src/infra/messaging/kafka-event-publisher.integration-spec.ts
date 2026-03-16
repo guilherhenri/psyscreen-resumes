@@ -1,5 +1,6 @@
 import { ConfigModule } from '@nestjs/config'
 import { Test } from '@nestjs/testing'
+import { ResumeTopics } from '@psyscreen/contracts'
 import { kafkaSetup } from '@test/helpers/kafka-setup'
 import type { StartedRedpandaContainer } from '@testcontainers/redpanda'
 import { Kafka } from 'kafkajs'
@@ -54,7 +55,7 @@ describe('KafkaEventPublisher (Integration)', () => {
     await admin.connect()
     await admin.createTopics({
       topics: [
-        { topic: 'resumes.event.text_extracted' },
+        { topic: ResumeTopics.RESUME_TEXT_EXTRACTED },
         { topic: 'resumes.event.unknown' },
         { topic: 'resumes.event.unknown_domain' },
       ],
@@ -170,7 +171,7 @@ describe('KafkaEventPublisher (Integration)', () => {
         }
       ).getTopicName(mockEvent)
 
-      expect(topicName).toBe('resumes.event.text_extracted')
+      expect(topicName).toBe(ResumeTopics.RESUME_TEXT_EXTRACTED)
     })
 
     it('should generate dynamic topic for unknown events', () => {

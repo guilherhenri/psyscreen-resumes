@@ -30,8 +30,8 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0(@nestjs/common@11.1.12(class-transformer@0.5.1)(class-validator@0.14.3)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.28(pg@8.17.1))
       '@psyscreen/contracts':
-        specifier: 1.1.0
-        version: 1.1.0(@nestjs/swagger@11.2.5(@nestjs/common@11.1.12(class-transformer@0.5.1)(class-validator@0.14.3)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.12)(class-transformer@0.5.1)(class-validator@0.14.3)(reflect-metadata@0.2.2))(class-transformer@0.5.1)(class-validator@0.14.3)(typescript@5.9.3)
+        specifier: 1.1.1
+        version: 1.1.1(@nestjs/swagger@11.2.5(@nestjs/common@11.1.12(class-transformer@0.5.1)(class-validator@0.14.3)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.12)(class-transformer@0.5.1)(class-validator@0.14.3)(reflect-metadata@0.2.2))(class-transformer@0.5.1)(class-validator@0.14.3)(typescript@5.9.3)
       '@supabase/supabase-js':
         specifier: ^2.93.1
         version: 2.93.1
@@ -1239,8 +1239,8 @@ packages:
       prettier: ^3.4.2
       typescript: ^5.9.3
 
-  '@psyscreen/contracts@1.1.0':
-    resolution: {integrity: sha512-R16Z4WZaPGGmeDEaLGm5XckBQB1Hu6O7tYO+YjMqiHWMdX/8dUczJWeGcp6NTv2KLQT7PhVlUMfqCwFejY0mng==}
+  '@psyscreen/contracts@1.1.1':
+    resolution: {integrity: sha512-YO3f9ttL+7H2Mv4765TAMGbL4jMtBzctVTIPm6h0wctWAkMQLZsZ08IJfRcLw6n9UwwX75ZixUiEzqxlwLx3FA==}
     peerDependencies:
       '@nestjs/swagger': ^11.2.3
       class-transformer: ^0.5.1
@@ -5622,7 +5622,7 @@ snapshots:
       - '@types/eslint'
       - supports-color
 
-  '@psyscreen/contracts@1.1.0(@nestjs/swagger@11.2.5(@nestjs/common@11.1.12(class-transformer@0.5.1)(class-validator@0.14.3)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.12)(class-transformer@0.5.1)(class-validator@0.14.3)(reflect-metadata@0.2.2))(class-transformer@0.5.1)(class-validator@0.14.3)(typescript@5.9.3)':
+  '@psyscreen/contracts@1.1.1(@nestjs/swagger@11.2.5(@nestjs/common@11.1.12(class-transformer@0.5.1)(class-validator@0.14.3)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.12)(class-transformer@0.5.1)(class-validator@0.14.3)(reflect-metadata@0.2.2))(class-transformer@0.5.1)(class-validator@0.14.3)(typescript@5.9.3)':
     dependencies:
       '@nestjs/swagger': 11.2.5(@nestjs/common@11.1.12(class-transformer@0.5.1)(class-validator@0.14.3)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.12)(class-transformer@0.5.1)(class-validator@0.14.3)(reflect-metadata@0.2.2)
       class-transformer: 0.5.1
